@@ -22,7 +22,9 @@ test("advanced settings change KiwiSaver, hours and the secondary code", async (
   await page.goto("/");
   await setIncome(page, "70000");
   await setTile(page, "KiwiSaver", true);
-  await expect(page.getByText("KiwiSaver 3.5% · 40 hours a week")).toBeVisible();
+  await expect(
+    page.getByText("KiwiSaver 3.5% · 40 hours a week")
+  ).toBeVisible();
 
   // settings-open: the button opens a modal dialog with the defaults
   await openSettings(page);
@@ -67,7 +69,11 @@ test("advanced settings change KiwiSaver, hours and the secondary code", async (
   await setTile(page, "KiwiSaver", true);
   await expect(page.getByText("KiwiSaver 4%")).toBeVisible();
   await openSettings(page);
+  await hours.fill("37.5");
   await page.getByRole("button", { name: "Close" }).click();
   await expect(dialog).toBeHidden();
+  await expect(
+    page.getByText("KiwiSaver 4% · 37.5 hours a week")
+  ).toBeVisible();
   await proof(page, "closed-kept");
 });

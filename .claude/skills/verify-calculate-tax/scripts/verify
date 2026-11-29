@@ -21,11 +21,28 @@ WORKTREES="$STATE/worktrees"
 # Files that change what `next build` writes to out/
 BUILD_SOURCES=(src public package.json pnpm-lock.yaml next.config.ts tsconfig.json postcss.config.js babel.config.js config/stylex-options.js)
 
+DIED=0
+LAUNCHING=""
 die() {
+  DIED=1
   echo "verify: $*" >&2
   exit 1
 }
 say() { echo "verify: $*"; }
+
+# A JSON string, with backslashes and quotes escaped
+json_str() {
+  local s=${1//\\/\\\\}
+  s=${s//\"/\\\"}
+  printf '"%s"' "$s"
+}
+
+# Any failure in launch that die() didn't explain still says where to look and how to clean up
+on_launch_exit() {
+  local status=$?
+  ((status == 0 || DIED)) && return
+  echo "verify: launch of '$LAUNCHING' stopped unexpectedly (exit $status). Logs are in .verify/servers/$LAUNCHING/. Clean up with: verify stop --name $LAUNCHING" >&2
+}
 
 usage() {
   sed -n '2,10p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
@@ -36,10 +53,14 @@ check_name() {
   [[ $1 =~ ^[a-z0-9][a-z0-9-]*$ ]] || die "instance names are lowercase letters, digits and hyphens: '$1'"
 }
 
-# A hash of every build input in a checkout, so doctor can tell when a build is stale
+# A hash of every build input in a checkout, so doctor can tell when a build is stale.
+# git still lists a tracked file that was deleted or moved with mv, and shasum fails
+# on it. Its line is simply missing from the hash, which is the change we want to see.
 sources_hash() {
-  (cd "$1" && git ls-files -z -co --exclude-standard -- "${BUILD_SOURCES[@]}" |
-    xargs -0 shasum -a 256 2>/dev/null | shasum -a 256 | cut -d' ' -f1)
+  (cd "$1" && {
+    git ls-files -z -co --exclude-standard -- "${BUILD_SOURCES[@]}" |
+      xargs -0 shasum -a 256 2>/dev/null || true
+  } | shasum -a 256 | cut -d' ' -f1)
 }
 
 file_hash() { shasum -a 256 "$1" | cut -d' ' -f1; }
@@ -52,11 +73,24 @@ build_id() {
   echo unknown
 }
 
-# True when pid is alive and is the serve process for this root's out/
+# True when pid is alive and is the serve process launch started for this root's out/.
+# The arguments must end exactly as launch wrote them, so out-old or out/storybook don't match.
 is_ours() {
   local cmd
   cmd=$(ps -ww -p "$1" -o command= 2>/dev/null) || return 1
-  [[ $cmd == *serve* && $cmd == *"$2/out"* ]]
+  [[ $cmd == *serve* && $cmd == *" $2/out -l tcp://127.0.0.1:0 -n" ]]
+}
+
+# Stops pid, but only if it's still our serve process for root
+stop_server() {
+  local pid=$1 root=$2 i
+  is_ours "$pid" "$root" || return 1
+  kill -TERM "$pid"
+  for ((i = 0; i < 50; i++)); do
+    kill -0 "$pid" 2>/dev/null || return 0
+    sleep 0.1
+  done
+  kill -KILL "$pid" 2>/dev/null || true
 }
 
 # Every /_next/static asset index.html references must load, or the page won't hydrate
@@ -101,6 +135,8 @@ cmd_launch() {
   done
   check_name "$name"
   local dir="$SERVERS/$name"
+  LAUNCHING=$name
+  trap on_launch_exit EXIT
 
   if [[ -d $dir ]]; then
     if [[ -f $dir/pid ]] && is_ours "$(<"$dir/pid")" "$(<"$dir/root")"; then
@@ -121,10 +157,11 @@ cmd_launch() {
     worktree="$WORKTREES/$name"
     [[ -e $worktree ]] && die "$worktree already exists. Remove it with: git worktree remove --force $worktree"
     mkdir -p "$WORKTREES"
-    say "checking out $ref in $worktree"
-    git -C "$REPO" worktree add --detach --quiet "$worktree" "$ref"
-    root=$worktree
     echo "$worktree" >"$dir/worktree"
+    say "checking out $ref in $worktree"
+    git -C "$REPO" worktree add --detach --quiet "$worktree" "$ref" ||
+      die "git couldn't check out $ref in $worktree. Clean up with: verify stop --name $name"
+    root=$worktree
   fi
   echo "$root" >"$dir/root"
   local cleanup="Clean up with: verify stop --name $name"
@@ -172,26 +209,31 @@ cmd_launch() {
     fi
     sleep 0.1
   done
+  # On these failures the server stops, but its logs stay for the error to point at
+  local logs="Logs are in $dir. $cleanup"
   if [[ -z $url ]]; then
-    stop_one "$name" >/dev/null
-    die "serve didn't report a port within 10s"
+    stop_server "$pid" "$root" || true
+    die "serve didn't report a port within 10s. $logs"
   fi
   echo "$url" >"$dir/url"
 
   # Ready means the page and every asset it needs load, not just that a port answers
   local body result
   body=$(curl -fsS --max-time 5 "$url/") || {
-    cmd_stop --name "$name" >/dev/null
-    die "GET $url/ failed"
+    stop_server "$pid" "$root" || true
+    die "GET $url/ failed. $logs"
   }
   if [[ $body != *"Tax Calculator"* ]] || ! result=$(assets_load "$url" "$body"); then
-    cmd_stop --name "$name" >/dev/null
-    die "the page at $url isn't usable: ${result:-no 'Tax Calculator' heading}"
+    stop_server "$pid" "$root" || true
+    die "the page at $url isn't usable: ${result:-no 'Tax Calculator' heading}. $logs"
   fi
 
   git -C "$root" rev-parse HEAD >"$dir/commit"
   if [[ -n $(git -C "$root" status --porcelain -- "${BUILD_SOURCES[@]}") ]]; then echo dirty >"$dir/dirty"; fi
-  echo "${ref:-$(git -C "$root" rev-parse --abbrev-ref HEAD)}" >"$dir/ref"
+  local branch
+  branch=$(git -C "$root" rev-parse --abbrev-ref HEAD)
+  [[ $branch == HEAD ]] && branch="detached HEAD"
+  echo "${ref:-$branch}" >"$dir/ref"
   sources_hash "$root" >"$dir/sources"
   printf '%s\n' "$body" | shasum -a 256 | cut -d' ' -f1 >"$dir/index"
   build_id "$root" >"$dir/build"
@@ -199,6 +241,7 @@ cmd_launch() {
 
   local dirty=""
   [[ -f $dir/dirty ]] && dirty=" with uncommitted changes"
+  trap - EXIT
   say "ready: $url (instance '$name', pid $pid, build $(<"$dir/build"), $(<"$dir/ref") at $(cut -c1-7 "$dir/commit")$dirty, $result assets load)"
 }
 
@@ -301,24 +344,29 @@ cmd_drive() {
   [[ $path == *.spec.ts ]] || die "a journey file must end in .spec.ts: $path"
   [[ -n $width ]] && projects=width
 
-  local dir="$SERVERS/$name" base out stamp
+  local dir="$SERVERS/$name" base out stamp n=1
   base=$(basename "$path" .spec.ts)
   stamp=$(date +%Y%m%d-%H%M%S)
   out="$EVIDENCE/$stamp-${label:-$name}-$base"
-  mkdir -p "$out"
+  # mkdir fails if the folder exists, so drives started in the same second get their own
+  mkdir -p "$EVIDENCE"
+  until mkdir "$out" 2>/dev/null; do
+    n=$((n + 1))
+    out="$EVIDENCE/$stamp-${label:-$name}-$base-$n"
+  done
   cat >"$out/run.json" <<EOF
 {
-  "journey": "${path/#$REPO\//}",
-  "instance": "$name",
-  "label": "${label}",
-  "url": "$(<"$dir/url")",
-  "ref": "$(<"$dir/ref")",
-  "commit": "$(<"$dir/commit")",
+  "journey": $(json_str "${path/#$REPO\//}"),
+  "instance": $(json_str "$name"),
+  "label": $(json_str "$label"),
+  "url": $(json_str "$(<"$dir/url")"),
+  "ref": $(json_str "$(<"$dir/ref")"),
+  "commit": $(json_str "$(<"$dir/commit")"),
   "dirty": $([[ -f $dir/dirty ]] && echo true || echo false),
-  "build": "$(<"$dir/build")",
-  "projects": "$projects",
-  "width": "${width}",
-  "started": "$(date +%Y-%m-%dT%H:%M:%S%z)"
+  "build": $(json_str "$(<"$dir/build")"),
+  "projects": $(json_str "$projects"),
+  "width": $(json_str "$width"),
+  "started": $(json_str "$(date +%Y-%m-%dT%H:%M:%S%z)")
 }
 EOF
 
@@ -337,7 +385,7 @@ EOF
   for test_dir in "$out"/tests/*/; do
     [[ -d $test_dir ]] || continue
     echo "  tests/$(basename "$test_dir")/"
-    (cd "$test_dir" && ls -1 | grep -Ev '^attachments$' | sed 's/^/    /')
+    (cd "$test_dir" && ls -1 | grep -Ev '^attachments$' | sed 's/^/    /') || true
   done
   if ((status == 0)); then say "journey passed"; else say "journey FAILED (exit $status). See drive.log and the trace."; fi
   return "$status"
@@ -349,7 +397,7 @@ cmd_status() {
     [[ -d $dir ]] || continue
     any=1
     name=$(basename "$dir")
-    if [[ ! -f $dir/pid ]]; then
+    if [[ ! -f $dir/pid || ! -f $dir/started ]]; then
       echo "instance $name: launch didn't finish. Clean up with: verify stop --name $name"
       continue
     fi
@@ -365,7 +413,7 @@ cmd_status() {
 }
 
 stop_one() {
-  local name=$1 dir="$SERVERS/$1" pid root i
+  local name=$1 dir="$SERVERS/$1" pid root
   [[ -d $dir ]] || {
     say "no instance '$name'"
     return 0
@@ -373,13 +421,7 @@ stop_one() {
   if [[ -f $dir/pid ]]; then
     pid=$(<"$dir/pid")
     root=$(cat "$dir/root" 2>/dev/null || true)
-    if [[ -n $root ]] && is_ours "$pid" "$root"; then
-      kill -TERM "$pid"
-      for ((i = 0; i < 50; i++)); do
-        kill -0 "$pid" 2>/dev/null || break
-        sleep 0.1
-      done
-      kill -0 "$pid" 2>/dev/null && kill -KILL "$pid"
+    if [[ -n $root ]] && stop_server "$pid" "$root"; then
       say "stopped '$name' (pid $pid)"
     elif kill -0 "$pid" 2>/dev/null; then
       say "pid $pid is no longer our serve process, so it was left alone"
@@ -390,7 +432,10 @@ stop_one() {
   if [[ -f $dir/worktree ]]; then
     local wt
     wt=$(<"$dir/worktree")
-    if git -C "$REPO" worktree remove --force "$wt"; then
+    if [[ ! -e $wt ]]; then
+      # The checkout never got that far, so only git's record of it may be left
+      git -C "$REPO" worktree prune
+    elif git -C "$REPO" worktree remove --force "$wt"; then
       say "removed worktree $wt"
     else
       say "couldn't remove worktree $wt. Remove it with: git worktree remove --force $wt"

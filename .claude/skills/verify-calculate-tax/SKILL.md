@@ -31,14 +31,14 @@ The rest of this file calls that script `verify`. Always type the full path, bec
 
 It needs the toolchain and dependencies in place: `mise install` and `pnpm install` in this checkout, and Playwright's Chromium (`mise exec -- playwright install chromium`). A fresh clone or a new machine needs all three first. If mise says the checkout's config isn't trusted, run `mise trust` in it. Doctor checks the browser, and the build fails without the rest. The build's output goes to `.verify/servers/<name>/build.log`.
 
-1. Runs `mise run --force build`, which writes `out/` (about 4 seconds).
+1. Runs `mise run --force build`, which writes `out/`. It takes a few seconds.
 2. Starts `serve` on `out/` at `tcp://127.0.0.1:0`, so the OS picks a free port. It never touches port 3000, a running `next dev`, or another checkout's instance. `next dev` writes to `.next/dev` and the build to `.next`, so they don't collide.
 3. Waits for serve's `Accepting connections at http://127.0.0.1:<port>` line, then checks the page is usable: `GET /` must contain `Tax Calculator`, and every `/_next/static/` file that `index.html` references must return 200.
 4. Records the instance in `.verify/servers/<name>/` (pid, url, commit, build ID, hashes of the build inputs and the served page) and prints `verify: ready: http://127.0.0.1:<port> (...)`.
 
 The default name is `main`. A second instance needs its own `--name`. Launch refuses to start a name that's already running, so it never double-drives an instance. If an earlier run of that name died, launch clears what it left first.
 
-`--ref REF` builds another commit, for a before/after comparison. It checks `REF` out in a detached worktree at `.verify/worktrees/<name>`, runs `pnpm install --frozen-lockfile --ignore-scripts` there (`--ignore-scripts` keeps it from reinstalling the shared git hooks), builds, and serves that `out/`. It takes about 9 seconds.
+`--ref REF` builds another commit, for a before/after comparison. It checks `REF` out in a detached worktree at `.verify/worktrees/<name>`, runs `pnpm install --frozen-lockfile --ignore-scripts` there (`--ignore-scripts` keeps it from reinstalling the shared git hooks), builds, and serves that `out/`. It takes 10 seconds or so.
 
 `--no-build` serves the existing `out/` as it is. Use it only when you know `out/` matches the code. Doctor still checks the build inputs against the launch-time hash.
 
@@ -72,23 +72,23 @@ A journey is a Playwright test in `journeys/`. Drive runs it with the repo's own
 
 Shipped journeys, one per feature in [`features/`](features/README.md):
 
-| Journey             | Proves                                                                                  |
-| ------------------- | --------------------------------------------------------------------------------------- |
+| Journey             | Proves                                                                                       |
+| ------------------- | -------------------------------------------------------------------------------------------- |
 | `take-home`         | $85,000 with KiwiSaver and a student loan takes home $55,305.36, every row, the announcement |
-| `pay-periods`       | Fortnightly and hourly income, and results per week, fortnight, month, hour and year    |
-| `tax-codes`         | M, M SL, ME SL, the secondary codes from settings, and the help popover                 |
-| `advanced-settings` | KiwiSaver rate, hours a week with its error, Done, Escape and Close                     |
-| `layout-tabs`       | Desktop's two panes, and the Details/Results tabs, Calculate and arrow keys below 1200px |
+| `pay-periods`       | Fortnightly and hourly income, and results per week, fortnight, month, hour and year         |
+| `tax-codes`         | M, M SL, ME SL, the secondary codes from settings, and the help popover                      |
+| `advanced-settings` | KiwiSaver rate, hours a week with its error, Done, Escape and Close                          |
+| `layout-tabs`       | Desktop's two panes, and the Details/Results tabs, Calculate and arrow keys below 1200px     |
 
 Projects (`--project`, default `desktop,phone`):
 
-| Project        | Browser and screen                     | Layout                                     |
-| -------------- | -------------------------------------- | ------------------------------------------ |
-| `desktop`      | Chromium, 1440×960                     | Two panes, results update as you type      |
-| `tablet`       | Chromium, 834×1112                     | Centred card on the background art, tabs   |
-| `phone`        | Chromium as a Pixel 7, touch           | Full-bleed white, tabs                     |
-| `phone-safari` | WebKit as an iPhone 15                 | Same as phone                              |
-| `firefox`      | Firefox, 1440×960                      | Two panes                                  |
+| Project        | Browser and screen                       | Layout                                        |
+| -------------- | ---------------------------------------- | --------------------------------------------- |
+| `desktop`      | Chromium, 1440×960                       | Two panes, results update as you type         |
+| `tablet`       | Chromium, 834×1112                       | Centred card on the background art, tabs      |
+| `phone`        | Chromium as a Pixel 7, touch             | Full-bleed white, tabs                        |
+| `phone-safari` | WebKit as an iPhone 15                   | Same as phone                                 |
+| `firefox`      | Firefox, 1440×960                        | Two panes                                     |
 | `width`        | Chromium at `--width` × `--height` (900) | Whatever that width gets; only with `--width` |
 
 The layout breakpoints are 640px (phone to tablet) and 1200px (tabs to two panes). Smaller ones adjust spacing and type at 350, 360 and 380px, put all five tiles in one row from 540px, and widen the desktop padding from 1360px. `src/styles/tokens.stylex.ts` lists them all. To check either side of one, drive at that width and one pixel under it.
@@ -102,8 +102,8 @@ Put one-off journeys in `.verify/journeys/` (git-ignored) and pass the path: `ve
 ```ts
 import { expect, test } from "@playwright/test";
 
-import { row, setIncome, setTile, showResults } from "../../tests/e2e/helpers";
 import { proof } from "../../.claude/skills/verify-calculate-tax/journeys/proof";
+import { row, setIncome, setTile, showResults } from "../../tests/e2e/helpers";
 
 test("what the user does and sees", async ({ page }) => {
   await page.goto("/");
@@ -125,18 +125,18 @@ A shipped journey imports the same files from `../../../../tests/e2e/helpers` an
 
 Stable handles. Use these rather than CSS classes or positions:
 
-| What                     | Locator                                                                                        |
-| ------------------------ | ---------------------------------------------------------------------------------------------- |
-| Income                   | `getByRole("textbox", { name: "Income" })`                                                     |
-| Tax code                 | `getByTestId("tax-code")`; help: `getByRole("button", { name: "What does my tax code mean?" })` |
-| Pay periods              | `getByRole("group", { name: "Income is per" })`, `getByRole("group", { name: "Show amounts per" })`, then `getByRole("radio", { name: "Week" })` |
-| Option tiles             | `getByRole("checkbox", { name: "ACC levy" })`, and `KiwiSaver`, `Secondary income`, `Student loan`, `Tax credits` |
-| Buttons                  | `Calculate` (below 1200px only), `Advanced settings` (`Settings` on phones, so match `/settings/i`) |
-| Settings dialog          | `getByRole("dialog", { name: "Advanced settings" })`; `combobox` `KiwiSaver contribution` and `Secondary tax code`; `spinbutton` `Hours a week`; buttons `Done` and `Close` |
-| Tabs (below 1200px)      | `getByRole("tablist", { name: "Calculator" })` with `tab` `Details` and `Results`              |
-| Results                  | `getByTestId("take-home")`, `getByTestId("per-period")`, `getByTestId("breakdown")`, `getByRole("img", { name: /^Breakdown: / })` |
-| Breakdown rows           | `[data-row="gross" \| "tax" \| "acc" \| "kiwisaver" \| "student-loan" \| "tax-credit" \| "take-home"] dd` (or `row(page, key)`) |
-| Screen reader message    | `[aria-live="polite"]`, which reads `Take-home pay $55,305.36 a year` half a second after typing stops |
+| What                  | Locator                                                                                                                                                                     |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Income                | `getByRole("textbox", { name: "Income" })`                                                                                                                                  |
+| Tax code              | `getByTestId("tax-code")`; help: `getByRole("button", { name: "What does my tax code mean?" })`                                                                             |
+| Pay periods           | `getByRole("group", { name: "Income is per" })`, `getByRole("group", { name: "Show amounts per" })`, then `getByRole("radio", { name: "Week" })`                            |
+| Option tiles          | `getByRole("checkbox", { name: "ACC levy" })`, and `KiwiSaver`, `Secondary income`, `Student loan`, `Tax credits`                                                           |
+| Buttons               | `Calculate` (below 1200px only), `Advanced settings` (`Settings` on phones, so match `/settings/i`)                                                                         |
+| Settings dialog       | `getByRole("dialog", { name: "Advanced settings" })`; `combobox` `KiwiSaver contribution` and `Secondary tax code`; `spinbutton` `Hours a week`; buttons `Done` and `Close` |
+| Tabs (below 1200px)   | `getByRole("tablist", { name: "Calculator" })` with `tab` `Details` and `Results`                                                                                           |
+| Results               | `getByTestId("take-home")`, `getByTestId("per-period")`, `getByTestId("breakdown")`, `getByRole("img", { name: /^Breakdown: / })`                                           |
+| Breakdown rows        | `[data-row="gross" \| "tax" \| "acc" \| "kiwisaver" \| "student-loan" \| "tax-credit" \| "take-home"] dd` (or `row(page, key)`)                                             |
+| Screen reader message | `[aria-live="polite"]`, which reads `Take-home pay $55,305.36 a year` half a second after typing stops                                                                      |
 
 To look around by hand, take the URL from `verify status` and open it in any browser, or in the Playwright MCP tools if the session has them. Hand exploring isn't proof. Turn what you find into a journey.
 
@@ -155,7 +155,7 @@ tests/<test>-<project>/
   steps.jsonl                one line per proof(): URL, viewport, values read
   video.webm                 the whole run
   trace.zip                  every action with the page before and after it
-  test-finished-1.png        the final screen
+  test-finished-1.png        the final screen (test-failed-1.png and error-context.md if it failed)
 ```
 
 Open a trace with `mise exec -- playwright show-trace <path>/trace.zip`, or the report with `mise exec -- playwright show-report <evidence>/report`.
@@ -186,7 +186,7 @@ The two runs' `tests/` folders have the same file names, so `before/.../03-resul
 
 `verify stop [--name N | --all]` (default `main`):
 
-- Stops only the pid that launch recorded, and only if it's still that `serve` process for that `out/`. It never kills by name. A pid that's gone or now belongs to something else is left alone.
+- Stops only the pid that launch recorded, and only if its command line still ends with the exact `serve <root>/out` arguments launch used. It never kills by name. A pid that's gone or now belongs to something else is left alone.
 - Removes the worktree that `--ref` created, and the instance's state in `.verify/servers/<name>/`.
 - Keeps `.verify/evidence/` and `.verify/journeys/`. Delete old evidence folders yourself when you no longer need them.
 

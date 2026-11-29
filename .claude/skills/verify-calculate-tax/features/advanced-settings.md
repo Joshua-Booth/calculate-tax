@@ -29,13 +29,13 @@ Preconditions:
 - **Change KiwiSaver.** Choose 6%. `getByRole("combobox", { name: "KiwiSaver contribution" }).selectOption("0.06")`.
 - **Done.** `await closeSettings(page)`. The dialog closes and the summary reads `KiwiSaver 6% · 38 hours a week`. On Results, the `kiwisaver` row reads `−$4,200.00`.
 - **Escape keeps changes.** On a fresh page, open settings, choose 4% and press Escape. `selectOption("0.04")` and `page.keyboard.press("Escape")`. The dialog closes. Turning on KiwiSaver shows `KiwiSaver 4%` in the summary.
-- **Close button.** Open settings again and choose `Close`. `getByRole("button", { name: "Close" }).click()`. The dialog closes.
+- **Close button.** Open settings again, change the hours and choose `Close`. `hours.fill("37.5")` and `getByRole("button", { name: "Close" }).click()`. The dialog closes and the summary reads `KiwiSaver 4% · 37.5 hours a week`.
 - **Proof.** Each test folder has `01-open-defaults.png` to `06-closed-kept.png` with their `.aria.yml` files and `steps.jsonl`.
 
 ## Gotchas
 
 - The button's name is `Advanced settings` from 640px up and `Settings` below. `openSettings(page)` matches both with `/settings/i`.
-- `Done` still closes the dialog while the hours are invalid. The sums use 40 hours until the field is fixed, and the summary says so.
+- `Done` still closes the dialog while the hours are invalid. The sums use 40 hours until the field is fixed, and the summary shows `40 hours a week`.
 - The summary only lists KiwiSaver when the KiwiSaver tile is on, and the code only when Secondary income is on. The hours are always there.
 - Settings reset on reload, like everything else. A journey that reloads must set them again.
 - The option values are decimals (`0.06`), but their labels are percentages (`6%`, and `3.5% (default)`).

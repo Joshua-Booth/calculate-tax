@@ -26,10 +26,7 @@ export default defineConfig({
   reporter: [
     ["list"],
     ["json", { outputFile: path.join(evidence, "report.json") }],
-    [
-      "html",
-      { outputFolder: path.join(evidence, "report"), open: "never" },
-    ],
+    ["html", { outputFolder: path.join(evidence, "report"), open: "never" }],
   ],
   use: {
     baseURL: url,

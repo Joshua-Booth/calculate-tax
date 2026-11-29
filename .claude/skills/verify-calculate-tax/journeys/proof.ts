@@ -1,6 +1,5 @@
-import { appendFile, mkdir, writeFile } from "node:fs/promises";
-
 import type { Locator, Page, TestInfo } from "@playwright/test";
+import { appendFile, mkdir, writeFile } from "node:fs/promises";
 
 import { test } from "@playwright/test";
 

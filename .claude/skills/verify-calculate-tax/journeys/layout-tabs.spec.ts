@@ -11,7 +11,9 @@ test("desktop shows both panes and updates as you type", async ({ page }) => {
   // layout-desktop: no tabs, no Calculate, results live beside the details
   await expect(page.getByRole("tablist")).toBeHidden();
   await expect(page.getByRole("button", { name: "Calculate" })).toBeHidden();
-  await expect(page.getByRole("heading", { name: "Your take-home pay" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Your take-home pay" })
+  ).toBeVisible();
   await setIncome(page, "52000");
   await expect(page.getByTestId("take-home")).toHaveText("$43,082.00");
   await proof(page, "two-panes", { takeHome: page.getByTestId("take-home") });

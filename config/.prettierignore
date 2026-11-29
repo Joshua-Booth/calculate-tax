@@ -18,3 +18,8 @@ CHANGELOG.md
 # Tools
 .claude
 .netlify
+# Written locally by the Playwright MCP server and the impeccable hook. Prettier
+# reads a path with a slash from this file's folder, hence the **/
+.playwright-mcp
+**/.impeccable/hook.*.json
+**/.impeccable/config.local.json

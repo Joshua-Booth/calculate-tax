@@ -348,9 +348,9 @@ cmd_drive() {
   base=$(basename "$path" .spec.ts)
   stamp=$(date +%Y%m%d-%H%M%S)
   out="$EVIDENCE/$stamp-${label:-$name}-$base"
-  # mkdir fails if the folder exists, so drives started in the same second get their own
   mkdir -p "$EVIDENCE"
   until mkdir "$out" 2>/dev/null; do
+    [[ -e $out ]] || die "can't create $out. Check that ${EVIDENCE/#$REPO\//}/ is writable by you."
     n=$((n + 1))
     out="$EVIDENCE/$stamp-${label:-$name}-$base-$n"
   done

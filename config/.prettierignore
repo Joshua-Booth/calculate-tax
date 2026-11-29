@@ -18,6 +18,7 @@ CHANGELOG.md
 # Tools
 .claude
 .netlify
+.verify
 # Written locally by the Playwright MCP server and the impeccable hook. Prettier
 # reads a path with a slash from this file's folder, hence the **/
 .playwright-mcp

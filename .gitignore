@@ -50,6 +50,8 @@ next-env.d.ts
 .eslintcache
 .cache
 .claude/worktrees/
+# verify-calculate-tax skill: instances, worktrees and evidence
+/.verify/
 
 # storybook
 /storybook-static/

@@ -362,6 +362,7 @@ export default defineConfig([
       "config/.dependency-cruiser.js",
       ".netlify/**",
       ".claude/**",
+      ".verify/**",
     ],
   },
 ]);

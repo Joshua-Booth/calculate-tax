@@ -1,0 +1,433 @@
+#!/usr/bin/env bash
+# Launches, checks, drives and stops a verification instance of Calculate Tax:
+# the static export in out/, served on a free 127.0.0.1 port. State and
+# evidence live in .verify/ at the checkout root (git-ignored).
+#
+#   verify launch [--name N] [--ref REF] [--no-build]
+#   verify doctor [--name N]
+#   verify drive <journey|path.spec.ts> [--name N] [--project P,P] [--width W [--height H]] [--label L] [-- playwright args]
+#   verify status
+#   verify stop [--name N | --all]
+#
+# Written for macOS's bash 3.2, so no associative arrays or mapfile.
+set -euo pipefail
+
+SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+REPO="$(git -C "$SKILL_DIR" rev-parse --show-toplevel)"
+STATE="$REPO/.verify"
+SERVERS="$STATE/servers"
+EVIDENCE="$STATE/evidence"
+WORKTREES="$STATE/worktrees"
+# Files that change what `next build` writes to out/
+BUILD_SOURCES=(src public package.json pnpm-lock.yaml next.config.ts tsconfig.json postcss.config.js babel.config.js config/stylex-options.js)
+
+die() {
+  echo "verify: $*" >&2
+  exit 1
+}
+say() { echo "verify: $*"; }
+
+usage() {
+  sed -n '2,10p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+  exit "${1:-0}"
+}
+
+check_name() {
+  [[ $1 =~ ^[a-z0-9][a-z0-9-]*$ ]] || die "instance names are lowercase letters, digits and hyphens: '$1'"
+}
+
+# A hash of every build input in a checkout, so doctor can tell when a build is stale
+sources_hash() {
+  (cd "$1" && git ls-files -z -co --exclude-standard -- "${BUILD_SOURCES[@]}" |
+    xargs -0 shasum -a 256 2>/dev/null | shasum -a 256 | cut -d' ' -f1)
+}
+
+file_hash() { shasum -a 256 "$1" | cut -d' ' -f1; }
+
+build_id() {
+  local d
+  for d in "$1"/out/_next/static/*/; do
+    [[ -f $d/_buildManifest.js ]] && basename "$d" && return
+  done
+  echo unknown
+}
+
+# True when pid is alive and is the serve process for this root's out/
+is_ours() {
+  local cmd
+  cmd=$(ps -ww -p "$1" -o command= 2>/dev/null) || return 1
+  [[ $cmd == *serve* && $cmd == *"$2/out"* ]]
+}
+
+# Every /_next/static asset index.html references must load, or the page won't hydrate
+assets_load() {
+  local url=$1 body=$2 asset code count=0
+  # The RSC payload escapes its quotes, so stop at a backslash as well as a quote
+  for asset in $(grep -Eo '/_next/static/[^"'"'"'\\ )]+' <<<"$body" | sort -u); do
+    code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$url$asset")
+    [[ $code == 200 ]] || {
+      echo "$asset → $code"
+      return 1
+    }
+    count=$((count + 1))
+  done
+  ((count > 0)) || {
+    echo "index.html references no /_next/static assets"
+    return 1
+  }
+  echo "$count"
+}
+
+node_bin() { (cd "$REPO" && mise which node); }
+
+# The commands that rebuild and restart an instance the way it was launched
+relaunch_hint() {
+  local name=$1 launch="verify launch"
+  [[ $name == main ]] || launch+=" --name $name"
+  [[ -f $SERVERS/$name/worktree ]] && launch+=" --ref $(<"$SERVERS/$name/ref")"
+  echo "verify stop --name $name && $launch"
+}
+
+cmd_launch() {
+  local name=main ref="" build=1
+  while (($#)); do
+    case $1 in
+      --name) name=$2; shift 2 ;;
+      --ref) ref=$2; shift 2 ;;
+      --no-build) build=0; shift ;;
+      -h | --help) usage ;;
+      *) die "launch: unknown option $1" ;;
+    esac
+  done
+  check_name "$name"
+  local dir="$SERVERS/$name"
+
+  if [[ -d $dir ]]; then
+    if [[ -f $dir/pid ]] && is_ours "$(<"$dir/pid")" "$(<"$dir/root")"; then
+      die "instance '$name' is already running at $(<"$dir/url") (pid $(<"$dir/pid")). Check it with 'verify doctor --name $name' or stop it with 'verify stop --name $name'."
+    fi
+    say "clearing what an earlier '$name' run left behind"
+    stop_one "$name" >/dev/null
+  fi
+
+  # Recorded before anything can fail, so `verify stop` can always clean up
+  local root=$REPO worktree=""
+  mkdir -p "$dir"
+  if [[ -n $ref ]]; then
+    git -C "$REPO" rev-parse --verify --quiet "$ref^{commit}" >/dev/null || {
+      rm -rf "$dir"
+      die "unknown ref: $ref"
+    }
+    worktree="$WORKTREES/$name"
+    [[ -e $worktree ]] && die "$worktree already exists. Remove it with: git worktree remove --force $worktree"
+    mkdir -p "$WORKTREES"
+    say "checking out $ref in $worktree"
+    git -C "$REPO" worktree add --detach --quiet "$worktree" "$ref"
+    root=$worktree
+    echo "$worktree" >"$dir/worktree"
+  fi
+  echo "$root" >"$dir/root"
+  local cleanup="Clean up with: verify stop --name $name"
+
+  if [[ -n $worktree ]]; then
+    # --ignore-scripts skips `prepare`, which would reinstall the shared git hooks
+    say "installing dependencies in $worktree"
+    (cd "$REPO" && mise exec -- pnpm --dir "$worktree" install --frozen-lockfile --ignore-scripts --prefer-offline) ||
+      die "pnpm install failed in $worktree. $cleanup"
+  fi
+  if ((build)); then
+    say "building $root/out"
+    local built=0
+    if [[ -z $worktree ]]; then
+      (cd "$REPO" && mise run --force build) 2>&1 | tee "$dir/build.log" && built=1
+    else
+      (cd "$REPO" && mise exec -- pnpm --dir "$root" exec next build) 2>&1 | tee "$dir/build.log" && built=1
+    fi
+    if ((!built)); then
+      # Next stops builds of releases with a known advisory, so an old base commit can't be built
+      if grep -q SecurityFatalError "$dir/build.log"; then
+        die "Next.js refused to build ${ref:-this checkout}: its Next version has a known security advisory (details in $dir/build.log). Choose a base commit with a patched Next and tell the user about the advisory. Don't try to get around the check. $cleanup"
+      fi
+      die "the build failed (log in $dir/build.log). $cleanup"
+    fi
+  fi
+  [[ -f $root/out/index.html ]] || die "no build at $root/out. Launch without --no-build. $cleanup"
+
+  local node_dir
+  node_dir=$(dirname "$(node_bin)")
+  # nohup and the pnpm shim both exec, so $! is the serve process itself
+  (
+    FORCE_COLOR=0 PATH="$node_dir:$PATH" nohup "$REPO/node_modules/.bin/serve" "$root/out" \
+      -l tcp://127.0.0.1:0 -n </dev/null >"$dir/server.log" 2>&1 &
+    echo $! >"$dir/pid"
+  )
+  local pid url="" i
+  pid=$(<"$dir/pid")
+  for ((i = 0; i < 100; i++)); do
+    url=$(grep -Eo 'http://127\.0\.0\.1:[0-9]+' "$dir/server.log" | head -1 || true)
+    [[ -n $url ]] && break
+    if ! kill -0 "$pid" 2>/dev/null; then
+      cat "$dir/server.log" >&2
+      die "serve exited before it was ready. $cleanup"
+    fi
+    sleep 0.1
+  done
+  if [[ -z $url ]]; then
+    stop_one "$name" >/dev/null
+    die "serve didn't report a port within 10s"
+  fi
+  echo "$url" >"$dir/url"
+
+  # Ready means the page and every asset it needs load, not just that a port answers
+  local body result
+  body=$(curl -fsS --max-time 5 "$url/") || {
+    cmd_stop --name "$name" >/dev/null
+    die "GET $url/ failed"
+  }
+  if [[ $body != *"Tax Calculator"* ]] || ! result=$(assets_load "$url" "$body"); then
+    cmd_stop --name "$name" >/dev/null
+    die "the page at $url isn't usable: ${result:-no 'Tax Calculator' heading}"
+  fi
+
+  git -C "$root" rev-parse HEAD >"$dir/commit"
+  if [[ -n $(git -C "$root" status --porcelain -- "${BUILD_SOURCES[@]}") ]]; then echo dirty >"$dir/dirty"; fi
+  echo "${ref:-$(git -C "$root" rev-parse --abbrev-ref HEAD)}" >"$dir/ref"
+  sources_hash "$root" >"$dir/sources"
+  printf '%s\n' "$body" | shasum -a 256 | cut -d' ' -f1 >"$dir/index"
+  build_id "$root" >"$dir/build"
+  date +%Y-%m-%dT%H:%M:%S%z >"$dir/started"
+
+  local dirty=""
+  [[ -f $dir/dirty ]] && dirty=" with uncommitted changes"
+  say "ready: $url (instance '$name', pid $pid, build $(<"$dir/build"), $(<"$dir/ref") at $(cut -c1-7 "$dir/commit")$dirty, $result assets load)"
+}
+
+cmd_doctor() {
+  local name=main quiet=0
+  while (($#)); do
+    case $1 in
+      --name) name=$2; shift 2 ;;
+      --quiet) quiet=1; shift ;;
+      -h | --help) usage ;;
+      *) die "doctor: unknown option $1" ;;
+    esac
+  done
+  check_name "$name"
+  local dir="$SERVERS/$name" fails=0
+  ok() { ((quiet)) || echo "  ✓ $*"; }
+  bad() {
+    echo "  ✗ $*"
+    fails=$((fails + 1))
+  }
+
+  if [[ ! -f $dir/pid || ! -f $dir/url ]]; then
+    bad "no instance '$name'. Start one with: verify launch$([[ $name == main ]] || echo " --name $name")"
+    return 1
+  fi
+  # launch writes `started` last, so without it the record is incomplete
+  if [[ ! -f $dir/started ]]; then
+    bad "launch of '$name' didn't finish. Relaunch: $(relaunch_hint "$name")"
+    return 1
+  fi
+  local pid url root port
+  pid=$(<"$dir/pid")
+  url=$(<"$dir/url")
+  root=$(<"$dir/root")
+  port=${url##*:}
+  ((quiet)) || echo "instance '$name' ($url, started $(<"$dir/started"))"
+
+  if is_ours "$pid" "$root"; then ok "process: pid $pid is serve for ${root/#$REPO/.}/out"; else bad "process: pid $pid isn't our serve process. Run: verify stop --name $name && verify launch"; fi
+
+  if lsof -nP -iTCP:"$port" -sTCP:LISTEN -t 2>/dev/null | grep -qx "$pid"; then ok "port: $port is held by pid $pid"; else bad "port: $port isn't held by pid $pid"; fi
+
+  local body="" result
+  if body=$(curl -fsS --max-time 5 "$url/" 2>/dev/null) && [[ $body == *"Tax Calculator"* ]]; then
+    ok "http: GET / is the calculator"
+    if result=$(assets_load "$url" "$body"); then ok "assets: all $result load"; else bad "assets: $result"; fi
+  else
+    bad "http: GET $url/ didn't return the calculator"
+  fi
+
+  if [[ -n $body ]]; then
+    if [[ $(printf '%s\n' "$body" | shasum -a 256 | cut -d' ' -f1) == "$(<"$dir/index")" ]]; then
+      ok "build: serving build $(<"$dir/build") from $(<"$dir/ref") at $(cut -c1-7 "$dir/commit")$([[ -f $dir/dirty ]] && echo ' (dirty)')"
+    else
+      bad "build: ${root/#$REPO/.}/out was rebuilt after launch (did 'mise run test:e2e' or a build run?). Relaunch: $(relaunch_hint "$name")"
+    fi
+  fi
+
+  if [[ $(sources_hash "$root") == "$(<"$dir/sources")" ]]; then
+    ok "sources: unchanged since the build"
+  else
+    bad "sources: src/ or the build config changed after the build. Relaunch: $(relaunch_hint "$name")"
+  fi
+
+  local chrome
+  chrome=$(cd "$REPO" && mise exec -- node -e 'process.stdout.write(require("@playwright/test").chromium.executablePath())' 2>/dev/null || true)
+  if [[ -n $chrome && -e $chrome ]]; then ok "browser: Playwright's Chromium is installed"; else bad "browser: Playwright's Chromium is missing. Run: mise exec -- playwright install chromium"; fi
+
+  ((fails == 0))
+}
+
+cmd_drive() {
+  local name=main journey="" projects="desktop,phone" width="" height=900 label=""
+  local extra=()
+  while (($#)); do
+    case $1 in
+      --name) name=$2; shift 2 ;;
+      --project) projects=$2; shift 2 ;;
+      --width) width=$2; shift 2 ;;
+      --height) height=$2; shift 2 ;;
+      --label) label=$2; shift 2 ;;
+      --) shift; extra=("$@"); break ;;
+      -h | --help) usage ;;
+      -*) die "drive: unknown option $1" ;;
+      *) journey=$1; shift ;;
+    esac
+  done
+  [[ -n $journey ]] || die "drive: name a journey ($(cd "$SKILL_DIR/journeys" && ls -1 *.spec.ts | sed 's/\.spec\.ts$//' | paste -sd' ' -)) or a .spec.ts path"
+  check_name "$name"
+  [[ -z $label ]] || check_name "$label"
+  if ! cmd_doctor --name "$name" --quiet; then die "doctor failed for '$name'. Fix it before driving."; fi
+
+  local path
+  if [[ -f $journey ]]; then
+    path="$(cd "$(dirname "$journey")" && pwd)/$(basename "$journey")"
+  elif [[ -f $SKILL_DIR/journeys/$journey.spec.ts ]]; then
+    path="$SKILL_DIR/journeys/$journey.spec.ts"
+  else
+    die "no journey '$journey'. Shipped: $(cd "$SKILL_DIR/journeys" && ls -1 *.spec.ts | sed 's/\.spec\.ts$//' | paste -sd' ' -)"
+  fi
+  [[ $path == *.spec.ts ]] || die "a journey file must end in .spec.ts: $path"
+  [[ -n $width ]] && projects=width
+
+  local dir="$SERVERS/$name" base out stamp
+  base=$(basename "$path" .spec.ts)
+  stamp=$(date +%Y%m%d-%H%M%S)
+  out="$EVIDENCE/$stamp-${label:-$name}-$base"
+  mkdir -p "$out"
+  cat >"$out/run.json" <<EOF
+{
+  "journey": "${path/#$REPO\//}",
+  "instance": "$name",
+  "label": "${label}",
+  "url": "$(<"$dir/url")",
+  "ref": "$(<"$dir/ref")",
+  "commit": "$(<"$dir/commit")",
+  "dirty": $([[ -f $dir/dirty ]] && echo true || echo false),
+  "build": "$(<"$dir/build")",
+  "projects": "$projects",
+  "width": "${width}",
+  "started": "$(date +%Y-%m-%dT%H:%M:%S%z)"
+}
+EOF
+
+  local project_args=() p
+  for p in ${projects//,/ }; do project_args+=("--project=$p"); done
+  say "driving $base on '$name' ($(<"$dir/url")), projects $projects"
+  local status=0
+  (cd "$REPO" && FORCE_COLOR=0 VERIFY_URL="$(<"$dir/url")" VERIFY_EVIDENCE_DIR="$out" VERIFY_TEST_DIR="$(dirname "$path")" \
+    VERIFY_JOURNEY="$(basename "$path")" VERIFY_WIDTH="$width" VERIFY_HEIGHT="$height" \
+    mise exec -- playwright test --config "$SKILL_DIR/playwright.verify.config.ts" \
+    ${project_args[@]+"${project_args[@]}"} ${extra[@]+"${extra[@]}"}) 2>&1 | tee "$out/drive.log" || status=$?
+
+  echo
+  say "evidence in ${out/#$REPO\//}/ (report/index.html is the HTML report):"
+  local test_dir
+  for test_dir in "$out"/tests/*/; do
+    [[ -d $test_dir ]] || continue
+    echo "  tests/$(basename "$test_dir")/"
+    (cd "$test_dir" && ls -1 | grep -Ev '^attachments$' | sed 's/^/    /')
+  done
+  if ((status == 0)); then say "journey passed"; else say "journey FAILED (exit $status). See drive.log and the trace."; fi
+  return "$status"
+}
+
+cmd_status() {
+  local dir name pid state any=0
+  for dir in "$SERVERS"/*/; do
+    [[ -d $dir ]] || continue
+    any=1
+    name=$(basename "$dir")
+    if [[ ! -f $dir/pid ]]; then
+      echo "instance $name: launch didn't finish. Clean up with: verify stop --name $name"
+      continue
+    fi
+    pid=$(<"$dir/pid")
+    if is_ours "$pid" "$(<"$dir/root")"; then state=running; else state=gone; fi
+    echo "instance $name: $state, pid $pid, $(cat "$dir/url" 2>/dev/null || echo 'no url'), $(cat "$dir/ref" 2>/dev/null || echo '?')"
+  done
+  ((any)) || echo "no instances"
+  if [[ -d $EVIDENCE ]]; then
+    echo "latest evidence (${EVIDENCE/#$REPO\//}):"
+    ls -1t "$EVIDENCE" | head -10 | sed 's/^/  /'
+  fi
+}
+
+stop_one() {
+  local name=$1 dir="$SERVERS/$1" pid root i
+  [[ -d $dir ]] || {
+    say "no instance '$name'"
+    return 0
+  }
+  if [[ -f $dir/pid ]]; then
+    pid=$(<"$dir/pid")
+    root=$(cat "$dir/root" 2>/dev/null || true)
+    if [[ -n $root ]] && is_ours "$pid" "$root"; then
+      kill -TERM "$pid"
+      for ((i = 0; i < 50; i++)); do
+        kill -0 "$pid" 2>/dev/null || break
+        sleep 0.1
+      done
+      kill -0 "$pid" 2>/dev/null && kill -KILL "$pid"
+      say "stopped '$name' (pid $pid)"
+    elif kill -0 "$pid" 2>/dev/null; then
+      say "pid $pid is no longer our serve process, so it was left alone"
+    else
+      say "'$name' had already stopped"
+    fi
+  fi
+  if [[ -f $dir/worktree ]]; then
+    local wt
+    wt=$(<"$dir/worktree")
+    if git -C "$REPO" worktree remove --force "$wt"; then
+      say "removed worktree $wt"
+    else
+      say "couldn't remove worktree $wt. Remove it with: git worktree remove --force $wt"
+    fi
+  fi
+  rm -rf "$dir"
+}
+
+cmd_stop() {
+  local names=() all=0 dir
+  while (($#)); do
+    case $1 in
+      --name) names+=("$2"); shift 2 ;;
+      --all) all=1; shift ;;
+      -h | --help) usage ;;
+      *) die "stop: unknown option $1" ;;
+    esac
+  done
+  if ((all)); then
+    for dir in "$SERVERS"/*/; do [[ -d $dir ]] && names+=("$(basename "$dir")"); done
+  fi
+  ((${#names[@]})) || names=(main)
+  local n
+  for n in "${names[@]}"; do stop_one "$n"; done
+  [[ -d $EVIDENCE ]] && say "evidence kept in ${EVIDENCE/#$REPO\//}/"
+  return 0
+}
+
+(($#)) || usage 1
+command=$1
+shift
+case $command in
+  launch) cmd_launch "$@" ;;
+  doctor) cmd_doctor "$@" ;;
+  drive) cmd_drive "$@" ;;
+  status) cmd_status ;;
+  stop) cmd_stop "$@" ;;
+  help | -h | --help) usage ;;
+  *) die "unknown command '$command'. Run: verify help" ;;
+esac

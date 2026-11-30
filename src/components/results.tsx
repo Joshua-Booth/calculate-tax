@@ -302,7 +302,8 @@ function YearEnd({
             About right at the end of the tax year
           </p>
           <p>
-            All of this job’s pay is in the {rate} band, which {code} takes.
+            {refund > 0 ? "Nearly all" : "All"} of this job’s pay is in the{" "}
+            {rate} band, which {code} takes.
           </p>
         </>
       ) : (
@@ -321,6 +322,10 @@ function YearEnd({
           </p>
         </>
       )}
+      <p>
+        This counts income tax only, not tax credits, and assumes your main
+        job’s code is M.
+      </p>
     </div>
   );
 }

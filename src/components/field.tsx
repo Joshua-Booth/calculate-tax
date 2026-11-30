@@ -2,6 +2,8 @@
 
 import { useId } from "react";
 
+import { a11y } from "@/styles/shared";
+import { sx } from "@/styles/sx";
 import {
   breakpoints,
   colors,
@@ -181,13 +183,14 @@ export function IncomeField({
   onBlur: () => void;
 }) {
   const id = useId();
-  const labelId = useId();
-  const suffixId = useId();
   const hintId = useId();
   return (
     <div {...stylex.props(styles.field)}>
-      <label id={labelId} htmlFor={id} {...stylex.props(styles.label)}>
+      <label htmlFor={id} {...stylex.props(styles.label)}>
         {label}
+        {suffix !== undefined && (
+          <span {...sx("visually-hidden", a11y.visuallyHidden)}> {suffix}</span>
+        )}
       </label>
       <div {...stylex.props(styles.box)}>
         <span {...stylex.props(styles.prefix)} aria-hidden="true">
@@ -205,13 +208,10 @@ export function IncomeField({
             onChange(e.target.value.replaceAll(/[^\d.,]/g, ""));
           }}
           onBlur={onBlur}
-          aria-labelledby={
-            suffix === undefined ? undefined : `${labelId} ${suffixId}`
-          }
           aria-describedby={hint === undefined ? undefined : hintId}
         />
         {suffix !== undefined && (
-          <span id={suffixId} {...stylex.props(styles.suffix)}>
+          <span {...stylex.props(styles.suffix)} aria-hidden="true">
             {suffix}
           </span>
         )}

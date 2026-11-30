@@ -256,6 +256,9 @@ test.describe("tax codes", () => {
     await setMainJobPay(page, "50000");
     await showResults(page);
     await expect(yearEnd).toContainText("You may get about $438 back");
+    await expect(yearEnd).toContainText(
+      "This counts income tax only, not tax credits, and assumes your main job’s code is M."
+    );
     await expect(
       yearEnd.getByRole("link", { name: "tailored tax code" })
     ).toHaveAttribute("href", /tailored-tax-options$/);
@@ -491,6 +494,17 @@ test.describe("accessibility", () => {
     await setIncome(page, "85000");
     await setTile(page, "Tax credits", true);
     await showResults(page);
+    expect((await scan(page)).violations).toEqual([]);
+  });
+
+  test("a second job's year-end check has no WCAG AA violations", async ({
+    page,
+  }) => {
+    await setIncome(page, "20000");
+    await setTile(page, "This is a second job", true);
+    await setMainJobPay(page, "50000");
+    await showResults(page);
+    await expect(page.getByTestId("year-end")).toContainText("$438 back");
     expect((await scan(page)).violations).toEqual([]);
   });
 

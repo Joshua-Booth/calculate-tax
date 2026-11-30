@@ -181,6 +181,16 @@ test.describe("every screen width", () => {
         path: testInfo.outputPath(`${width}-second-job.png`),
         fullPage: true,
       });
+
+      await showDetails(page);
+      await setMainJobPay(page, "1");
+      await showResults(page);
+      await expect(page.getByTestId("year-end")).toContainText("back");
+      expect(await page.evaluate(audit)).toEqual([]);
+      await page.screenshot({
+        path: testInfo.outputPath(`${width}-year-end-refund.png`),
+        fullPage: true,
+      });
     });
   }
 });

@@ -114,8 +114,29 @@ export const SecondJob = meta.story({
     await expect(
       canvas.getByText("Student loan").closest("[data-row]")
     ).toHaveTextContent("12% of every dollar");
-    await expect(canvas.getByTestId("year-end")).toHaveTextContent(
+    const yearEnd = canvas.getByTestId("year-end");
+    await expect(yearEnd).toHaveTextContent(
       "About right at the end of the tax year"
+    );
+    await expect(yearEnd).toHaveTextContent(
+      "All of this job’s pay is in the 30% band, which SH takes."
+    );
+    await expect(yearEnd).toHaveTextContent(
+      "This counts income tax only, not tax credits, and assumes your main job’s code is M."
+    );
+  },
+});
+
+export const SecondJobNearlyAll = meta.story({
+  parameters: figma("6281:319"),
+  args: resultsFor({ income: 20_000, secondary: true, mainJobIncome: 53_495 }),
+  play: async ({ canvas }) => {
+    const yearEnd = canvas.getByTestId("year-end");
+    await expect(yearEnd).toHaveTextContent(
+      "About right at the end of the tax year"
+    );
+    await expect(yearEnd).toHaveTextContent(
+      "Nearly all of this job’s pay is in the 30% band, which SH takes."
     );
   },
 });
@@ -126,6 +147,7 @@ export const SecondJobRefund = meta.story({
   play: async ({ canvas }) => {
     const yearEnd = canvas.getByTestId("year-end");
     await expect(yearEnd).toHaveTextContent("You may get about $438 back");
+    await expect(yearEnd).toHaveTextContent("income tax only");
     await expect(
       within(yearEnd).getByRole("link", { name: "tailored tax code" })
     ).toHaveAttribute("href", expect.stringContaining("tailored-tax-options"));

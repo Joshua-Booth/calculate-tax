@@ -1,6 +1,20 @@
 import type { Page } from "@playwright/test";
 
-import { expect } from "@playwright/test";
+import { test as base, expect } from "@playwright/test";
+
+export { expect } from "@playwright/test";
+
+export const IN_2026_27 = new Date("2026-10-01T12:00:00+13:00");
+
+export const test = base.extend<{ clockIn2026_27: void }>({
+  clockIn2026_27: [
+    async ({ page }, use) => {
+      await page.clock.setFixedTime(IN_2026_27);
+      await use();
+    },
+    { auto: true },
+  ],
+});
 
 export const DESKTOP_MIN = 1200;
 

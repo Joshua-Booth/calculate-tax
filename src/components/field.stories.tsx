@@ -3,6 +3,8 @@ import preview from "@/storybook/preview";
 import * as stylex from "@stylexjs/stylex";
 import { expect, fn } from "storybook/test";
 
+import { TAX_2026_27 } from "@/lib/tax";
+
 import { IncomeField, TaxCodeField } from "./field";
 
 // The width of a field in the design
@@ -38,12 +40,12 @@ export const IncomeFilled = meta.story({
 });
 
 export const TaxCode = meta.story({
-  render: () => <TaxCodeField code="M SL" />,
+  render: () => <TaxCodeField code="M SL" taxYear={TAX_2026_27} />,
 });
 
 export const TaxCodeHelp = meta.story({
   parameters: figma("6241:202"),
-  render: () => <TaxCodeField code="ME" />,
+  render: () => <TaxCodeField code="ME" taxYear={TAX_2026_27} />,
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(
       canvas.getByRole("button", { name: "What does my tax code mean?" })

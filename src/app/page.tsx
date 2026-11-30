@@ -1,8 +1,10 @@
-import Calculator from "@/components/calculator";
+import { CalculatorToday } from "@/components/calculator";
 
 // Worked out once when the static site is built
-const YEAR = new Date().getFullYear();
+const BUILT = new Date();
 
 export default function Home() {
-  return <Calculator year={YEAR} />;
+  return (
+    <CalculatorToday year={BUILT.getFullYear()} builtOn={BUILT.toISOString()} />
+  );
 }

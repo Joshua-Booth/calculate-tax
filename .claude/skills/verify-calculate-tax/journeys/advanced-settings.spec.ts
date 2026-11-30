@@ -1,13 +1,13 @@
 // Feature map: features/advanced-settings.md
-import { expect, test } from "@playwright/test";
-
 import {
   closeSettings,
+  expect,
   openSettings,
   row,
   setIncome,
   setTile,
   showResults,
+  test,
 } from "../../../../tests/e2e/helpers";
 import { proof } from "./proof";
 

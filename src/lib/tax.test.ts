@@ -6,16 +6,23 @@ import {
   calculate,
   incomeTax,
   independentEarnerTaxCredit,
-  KIWISAVER_DEFAULT,
-  KIWISAVER_RATES,
-  KIWISAVER_REDUCED,
   perPeriod,
+  secondaryCodeOptions,
+  secondaryRate,
   studentLoanRepayment,
+  TAX_2026_27,
+  TAX_2027_28,
+  TAX_YEARS,
   taxCode,
+  taxYearOn,
   toAnnual,
 } from "./tax";
 
+const Y2026 = TAX_2026_27;
+const Y2027 = TAX_2027_28;
+
 const base: Inputs = {
+  taxYear: Y2026,
   income: 85_000,
   period: "year",
   hoursPerWeek: 40,
@@ -30,56 +37,87 @@ const base: Inputs = {
 
 describe("income tax bands", () => {
   it("taxes the first band at 10.5%", () => {
-    expect(incomeTax(15_600)).toBeCloseTo(1_638, 2);
+    expect(incomeTax(15_600, Y2026)).toBeCloseTo(1_638, 2);
   });
   it("steps through every band", () => {
     // 1,638 + 6,632.50 + 7,380 + 33,627 + 7,800
-    expect(incomeTax(200_000)).toBeCloseTo(57_077.5, 2);
+    expect(incomeTax(200_000, Y2026)).toBeCloseTo(57_077.5, 2);
   });
   it("is zero with no income", () => {
-    expect(incomeTax(0)).toBe(0);
+    expect(incomeTax(0, Y2026)).toBe(0);
   });
 });
 
 describe("ACC earners’ levy", () => {
-  it("is 1.75% of earnings", () => {
-    expect(accLevy(85_000)).toBeCloseTo(1_487.5, 2);
+  it("is 1.75% of earnings in 2026–27", () => {
+    expect(accLevy(85_000, Y2026)).toBeCloseTo(1_487.5, 2);
   });
   it("stops at the maximum liable earnings", () => {
-    expect(accLevy(250_000)).toBeCloseTo(2_741.22, 2);
+    expect(accLevy(250_000, Y2026)).toBeCloseTo(2_741.22, 2);
+  });
+  it("is 1.83% up to $160,244 in 2027–28", () => {
+    expect(accLevy(85_000, Y2027)).toBeCloseTo(1_555.5, 2);
+    expect(accLevy(250_000, Y2027)).toBeCloseTo(2_932.47, 2);
   });
 });
 
 describe("student loan", () => {
   it("is 12% over the threshold for a main job", () => {
-    expect(studentLoanRepayment(60_000, false)).toBeCloseTo(4_304.64, 2);
+    expect(studentLoanRepayment(60_000, false, Y2026)).toBeCloseTo(4_304.64, 2);
   });
   it("is nothing under the threshold", () => {
-    expect(studentLoanRepayment(20_000, false)).toBe(0);
+    expect(studentLoanRepayment(20_000, false, Y2026)).toBe(0);
   });
   it("is 12% of every dollar from a secondary job", () => {
-    expect(studentLoanRepayment(10_000, true)).toBeCloseTo(1_200, 2);
+    expect(studentLoanRepayment(10_000, true, Y2026)).toBeCloseTo(1_200, 2);
   });
 });
 
 describe("independent earner tax credit", () => {
   it("pays $520 between $24,000 and $66,000", () => {
-    expect(independentEarnerTaxCredit(24_000)).toBe(520);
-    expect(independentEarnerTaxCredit(66_000)).toBe(520);
+    expect(independentEarnerTaxCredit(24_000, Y2026)).toBe(520);
+    expect(independentEarnerTaxCredit(66_000, Y2026)).toBe(520);
   });
   it("abates by 13 cents a dollar over $66,000", () => {
-    expect(independentEarnerTaxCredit(68_000)).toBeCloseTo(260, 2);
+    expect(independentEarnerTaxCredit(68_000, Y2026)).toBeCloseTo(260, 2);
   });
   it("pays nothing outside the range", () => {
-    expect(independentEarnerTaxCredit(23_999)).toBe(0);
-    expect(independentEarnerTaxCredit(70_001)).toBe(0);
+    expect(independentEarnerTaxCredit(23_999, Y2026)).toBe(0);
+    expect(independentEarnerTaxCredit(70_001, Y2026)).toBe(0);
   });
 });
 
 describe("KiwiSaver rates", () => {
-  it("offers the default and the reduced rate", () => {
-    expect(KIWISAVER_RATES).toContain(KIWISAVER_DEFAULT);
-    expect(KIWISAVER_RATES).toContain(KIWISAVER_REDUCED);
+  it("offers the default and the reduced rate every year", () => {
+    for (const { kiwiSaver } of TAX_YEARS) {
+      expect(kiwiSaver.rates).toContain(kiwiSaver.defaultRate);
+      expect(kiwiSaver.rates).toContain(kiwiSaver.reducedRate);
+    }
+  });
+});
+
+describe("tax years", () => {
+  it("start on 1 April, oldest first, one year apart", () => {
+    for (const [index, year] of TAX_YEARS.entries()) {
+      expect(year.starts).toBe(`${2026 + index}-04-01`);
+      expect(year.name).toBe(`${2026 + index}–${27 + index}`);
+    }
+  });
+
+  it("switch at midnight on 1 April in New Zealand", () => {
+    expect(taxYearOn(new Date("2027-03-31T23:59:59+13:00")).name).toBe(
+      "2026–27"
+    );
+    expect(taxYearOn(new Date("2027-04-01T00:00:00+13:00")).name).toBe(
+      "2027–28"
+    );
+  });
+
+  it("never leave the years they have rates for", () => {
+    expect(taxYearOn(new Date("2020-06-01T00:00:00Z")).name).toBe("2026–27");
+    expect(taxYearOn(new Date("2031-06-01T00:00:00Z")).name).toBe(
+      TAX_YEARS.at(-1)?.name
+    );
   });
 });
 
@@ -102,6 +140,25 @@ describe("tax code", () => {
   });
 });
 
+describe("secondary codes", () => {
+  it("take the rate of the band they belong to", () => {
+    expect(secondaryRate("SB", Y2026)).toBeCloseTo(0.105, 10);
+    expect(secondaryRate("SH", Y2027)).toBeCloseTo(0.3, 10);
+    expect(secondaryRate("SA", Y2027)).toBeCloseTo(0.39, 10);
+  });
+
+  it("cover every band in each year", () => {
+    for (const year of TAX_YEARS)
+      expect(secondaryCodeOptions(year).map((o) => o.code)).toEqual([
+        "SB",
+        "S",
+        "SH",
+        "ST",
+        "SA",
+      ]);
+  });
+});
+
 describe("calculate", () => {
   it("matches the worked example in the design", () => {
     expect(calculate(base)).toEqual({
@@ -112,6 +169,13 @@ describe("calculate", () => {
       studentLoan: 7_304.64,
       taxCredit: 0,
       takeHome: 55_305.36,
+    });
+  });
+  it("uses each year's rates, never a mix", () => {
+    expect(calculate({ ...base, taxYear: Y2027 })).toEqual({
+      ...calculate(base),
+      acc: 1_555.5,
+      takeHome: 55_237.36,
     });
   });
   it("turns hourly pay into a year", () => {

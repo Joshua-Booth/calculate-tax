@@ -2,12 +2,14 @@ import { figma } from "@/storybook/figma";
 import preview from "@/storybook/preview";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { TAX_2026_27 } from "@/lib/tax";
+
 import Calculator from "./calculator";
 
 const meta = preview.meta({
   title: "Screens/Calculator",
   component: Calculator,
-  args: { year: 2026 },
+  args: { year: 2026, taxYear: TAX_2026_27 },
   parameters: { layout: "fullscreen" },
 });
 

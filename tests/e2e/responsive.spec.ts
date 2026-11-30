@@ -6,14 +6,14 @@
 // calculator.spec.ts.
 import type { Page } from "@playwright/test";
 
-import { expect, test } from "@playwright/test";
-
 import {
   DESKTOP_MIN,
+  expect,
   openSettings,
   setIncome,
   setTile,
   showResults,
+  test,
 } from "./helpers";
 
 const WIDTHS = [

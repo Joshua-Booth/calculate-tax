@@ -5,7 +5,7 @@ import { figma } from "@/storybook/figma";
 import preview from "@/storybook/preview";
 import { expect, fn } from "storybook/test";
 
-import { KIWISAVER_DEFAULT } from "@/lib/tax";
+import { TAX_2026_27 } from "@/lib/tax";
 
 import { Button } from "./button";
 import { SettingsDialog } from "./settings-dialog";
@@ -32,7 +32,8 @@ const meta = preview.meta({
   component: SettingsDialog,
   args: {
     dialogRef: { current: null },
-    kiwiSaverRate: KIWISAVER_DEFAULT,
+    taxYear: TAX_2026_27,
+    kiwiSaverRate: TAX_2026_27.kiwiSaver.defaultRate,
     onKiwiSaverRateChange: fn(),
     hoursText: "40",
     onHoursChange: fn(),

@@ -13,7 +13,7 @@ import {
   PERIOD_OPTIONS,
   settingsSummary,
 } from "./format";
-import { calculate } from "./tax";
+import { calculate, TAX_2026_27 } from "./tax";
 
 describe("formatting", () => {
   it("shows dollars and cents", () => {
@@ -95,6 +95,7 @@ describe("period labels", () => {
 describe("companion figure", () => {
   // $85,000 a year on M SL with KiwiSaver at 3.5%: $55,305.36 a year, $1,063.57 a week
   const annual = calculate({
+    taxYear: TAX_2026_27,
     income: 85_000,
     period: "year",
     hoursPerWeek: 40,

@@ -1,7 +1,10 @@
 // Feature map: features/layout-tabs.md
-import { expect, test } from "@playwright/test";
-
-import { isDesktop, setIncome } from "../../../../tests/e2e/helpers";
+import {
+  expect,
+  isDesktop,
+  setIncome,
+  test,
+} from "../../../../tests/e2e/helpers";
 import { proof } from "./proof";
 
 test("desktop shows both panes and updates as you type", async ({ page }) => {

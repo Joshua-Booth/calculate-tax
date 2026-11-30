@@ -14,7 +14,7 @@ A second audience looks at the site as Joshua Booth's work, such as people hirin
 
 ## Product Purpose
 
-Calculate Tax works out take-home pay in New Zealand: PAYE income tax, the ACC earners' levy, KiwiSaver, student loan repayments and the independent earner tax credit, with secondary tax codes for a second job. It uses the current tax year's Inland Revenue rates (2026–27).
+Calculate Tax works out take-home pay in New Zealand: PAYE income tax, the ACC earners' levy, KiwiSaver, student loan repayments and the independent earner tax credit, with secondary tax codes for a second job. It uses the current tax year's Inland Revenue rates, picked by the date: 2026–27, then 2027–28 from 1 April 2027.
 
 Success is someone entering their income, ticking what applies, and getting a take-home figure they trust, with each deduction shown, for whatever period they think in.
 
@@ -29,7 +29,7 @@ What it offers over IRD's own calculator and the ad-supported ones:
 
 - One page, built as a static export and hosted on Netlify. Storybook is served at `/storybook`.
 - Three layouts. On a phone, Details and Results are two tabs. On a tablet, the same tabs sit in a centred card. From 1200px, Details and Results sit side by side and the results update as you type.
-- The rates change each 1 April. The yearly update to `src/lib/tax.ts`, with its IRD sources and the tests that pin worked examples, is part of keeping the product working.
+- The rates change each 1 April. Adding each new tax year to `src/lib/tax.ts`, with its IRD sources and a test for its worked example, is part of keeping the product working.
 - Design lives in a private Figma file. Each story links to its frame.
 - History: designed in March 2020 as an Instagram post, one mobile screen with a Results tab that was never drawn. In 2026 the design was tidied in Figma, the missing screens and a desktop layout were designed, and it was rebuilt in Next.js.
 

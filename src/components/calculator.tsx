@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 import type { KeyboardEvent } from "react";
 import { a11y } from "@/styles/shared";
@@ -18,7 +24,7 @@ import {
 } from "@/styles/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
-import type { Inputs, Period, SecondaryCode } from "@/lib/tax";
+import type { Inputs, Period, SecondaryCode, TaxYear } from "@/lib/tax";
 import {
   companion,
   formatAmountInput,
@@ -30,13 +36,7 @@ import {
   PERIOD_OPTIONS,
   settingsSummary,
 } from "@/lib/format";
-import {
-  calculate,
-  KIWISAVER_DEFAULT,
-  perPeriod,
-  TAX_YEAR,
-  taxCode,
-} from "@/lib/tax";
+import { calculate, perPeriod, taxCode, taxYearOn } from "@/lib/tax";
 
 import type { IconName } from "./icons";
 import { Button } from "./button";
@@ -359,8 +359,39 @@ function tabFor(key: string, current: number) {
   }
 }
 
+// A tab left open over 1 April picks up the new year when it's shown again
+function subscribeToVisibility(onChange: () => void) {
+  document.addEventListener("visibilitychange", onChange);
+  return () => document.removeEventListener("visibilitychange", onChange);
+}
+
+function useTaxYearToday(builtOn: string) {
+  return useSyncExternalStore(
+    subscribeToVisibility,
+    () => taxYearOn(new Date()),
+    () => taxYearOn(new Date(builtOn))
+  );
+}
+
+export function CalculatorToday({
+  year,
+  builtOn,
+}: {
+  year: number;
+  builtOn: string;
+}) {
+  const taxYear = useTaxYearToday(builtOn);
+  return <Calculator year={year} taxYear={taxYear} />;
+}
+
 // `year` comes from the page at build time, so the footer stays current without a client clock
-export default function Calculator({ year }: { year: number }) {
+export default function Calculator({
+  year,
+  taxYear,
+}: {
+  year: number;
+  taxYear: TaxYear;
+}) {
   const [incomeText, setIncomeText] = useState("");
   const [period, setPeriod] = useState<Period>("year");
   const [shownChoice, setShownChoice] = useState<Period | null>(null);
@@ -371,7 +402,9 @@ export default function Calculator({ year }: { year: number }) {
     studentLoan: false,
     taxCredits: false,
   });
-  const [kiwiSaverRate, setKiwiSaverRate] = useState(KIWISAVER_DEFAULT);
+  const [kiwiSaverRate, setKiwiSaverRate] = useState(
+    taxYear.kiwiSaver.defaultRate
+  );
   const [hoursText, setHoursText] = useState(String(HOURS_PER_WEEK.fallback));
   const [secondaryCode, setSecondaryCode] = useState<SecondaryCode>("S");
   const [tab, setTab] = useState<Tab>("details");
@@ -388,6 +421,7 @@ export default function Calculator({ year }: { year: number }) {
   const hoursPerWeek = parseHours(hoursText) ?? HOURS_PER_WEEK.fallback;
   const income = parseAmount(incomeText);
   const inputs: Inputs = {
+    taxYear,
     income,
     period,
     hoursPerWeek,
@@ -462,7 +496,7 @@ export default function Calculator({ year }: { year: number }) {
           Calculate Tax
         </span>
         <span {...stylex.props(styles.chip)}>
-          {TAX_YEAR}
+          {taxYear.name}
           <span {...stylex.props(styles.chipLong)}> tax year</span>
         </span>
       </header>
@@ -488,7 +522,7 @@ export default function Calculator({ year }: { year: number }) {
               onChange={setIncomeText}
               onBlur={formatIncome}
             />
-            <TaxCodeField code={code} />
+            <TaxCodeField code={code} taxYear={taxYear} />
           </div>
           <SegmentedControl
             legend="Income is per"
@@ -596,6 +630,7 @@ export default function Calculator({ year }: { year: number }) {
 
       <SettingsDialog
         dialogRef={dialogRef}
+        taxYear={taxYear}
         kiwiSaverRate={kiwiSaverRate}
         onKiwiSaverRateChange={setKiwiSaverRate}
         hoursText={hoursText}

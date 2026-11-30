@@ -3,10 +3,10 @@
 import type { Page } from "@playwright/test";
 
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
 
 import {
   closeSettings,
+  expect,
   isDesktop,
   openSettings,
   pickPeriod,
@@ -15,6 +15,7 @@ import {
   setTile,
   showDetails,
   showResults,
+  test,
 } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
@@ -54,6 +55,37 @@ test.describe("first load", () => {
     await expect(
       footer.getByRole("link", { name: "Joshua Booth" })
     ).toHaveAttribute("href", "https://joshuabooth.nz");
+  });
+});
+
+test.describe("tax years", () => {
+  async function visitOn(page: Page, date: string) {
+    await page.clock.setFixedTime(new Date(date));
+    await page.reload();
+    await setIncome(page, "85000");
+    await setTile(page, "KiwiSaver", true);
+    await setTile(page, "Student loan", true);
+    await showResults(page);
+  }
+
+  test("uses 2026–27 rates until midnight on 31 March 2027", async ({
+    page,
+  }) => {
+    await visitOn(page, "2027-03-31T23:59:00+13:00");
+    await expect(page.getByRole("banner")).toContainText("2026–27");
+    await expect(row(page, "acc")).toHaveText("−$1,487.50");
+    await expect(page.getByTestId("take-home")).toHaveText("$55,305.36");
+  });
+
+  test("uses 2027–28 rates from 1 April 2027", async ({ page }) => {
+    await visitOn(page, "2027-04-01T00:00:00+13:00");
+    await expect(page.getByRole("banner")).toContainText("2027–28");
+    await expect(page.locator('[data-row="acc"] dt')).toContainText("1.83%");
+    await expect(row(page, "acc")).toHaveText("−$1,555.50");
+    await expect(page.getByTestId("take-home")).toHaveText("$55,237.36");
+    await expect(
+      page.getByText(/^An estimate using 2027–28 rates/)
+    ).toContainText("capped at $160,244");
   });
 });
 

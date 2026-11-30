@@ -15,20 +15,14 @@ import {
 } from "@/styles/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
-import type { SecondaryCode } from "@/lib/tax";
+import type { SecondaryCode, TaxYear } from "@/lib/tax";
 import {
   formatPercent,
   formatWholeMoney,
   HOURS_PER_WEEK,
   parseHours,
 } from "@/lib/format";
-import {
-  KIWISAVER_DEFAULT,
-  KIWISAVER_RATES,
-  KIWISAVER_REDUCED,
-  SECONDARY_CODE_OPTIONS,
-  SECONDARY_CODES,
-} from "@/lib/tax";
+import { secondaryCodeOptions, secondaryRate } from "@/lib/tax";
 
 import { Button } from "./button";
 import { Icon } from "./icons";
@@ -140,16 +134,16 @@ const styles = stylex.create({
   },
 });
 
-const isSecondaryCode = (value: string): value is SecondaryCode =>
-  SECONDARY_CODE_OPTIONS.some((o) => o.code === value);
+type CodeOption = ReturnType<typeof secondaryCodeOptions>[number];
+
+const isSecondaryCode = (
+  options: CodeOption[],
+  value: string
+): value is SecondaryCode => options.some((o) => o.code === value);
 
 // The code and its income band. The rate goes in the hint below, so the label
 // fits a phone-width select.
-const codeLabel = ({
-  code,
-  from,
-  upTo,
-}: (typeof SECONDARY_CODE_OPTIONS)[number]) => {
+const codeLabel = ({ code, from, upTo }: CodeOption) => {
   if (from === 0) return `${code}: up to ${formatWholeMoney(upTo)}`;
   if (upTo === Infinity) return `${code}: ${formatWholeMoney(from)} and over`;
   return `${code}: ${formatWholeMoney(from)} to ${formatWholeMoney(upTo)}`;
@@ -171,6 +165,7 @@ function Select({
 
 export function SettingsDialog({
   dialogRef,
+  taxYear,
   kiwiSaverRate,
   onKiwiSaverRateChange,
   hoursText,
@@ -179,6 +174,7 @@ export function SettingsDialog({
   onSecondaryCodeChange,
 }: {
   dialogRef: Ref<HTMLDialogElement>;
+  taxYear: TaxYear;
   kiwiSaverRate: number;
   onKiwiSaverRateChange: (rate: number) => void;
   hoursText: string;
@@ -186,6 +182,8 @@ export function SettingsDialog({
   secondaryCode: SecondaryCode;
   onSecondaryCodeChange: (code: SecondaryCode) => void;
 }) {
+  const { kiwiSaver } = taxYear;
+  const codeOptions = secondaryCodeOptions(taxYear);
   const titleId = useId();
   const ksId = useId();
   const hoursId = useId();
@@ -224,15 +222,15 @@ export function SettingsDialog({
             value={kiwiSaverRate}
             onChange={(e) => onKiwiSaverRateChange(Number(e.target.value))}
           >
-            {KIWISAVER_RATES.map((rate) => (
+            {kiwiSaver.rates.map((rate) => (
               <option key={rate} value={rate}>
                 {formatPercent(rate)}
-                {rate === KIWISAVER_DEFAULT ? " (default)" : ""}
+                {rate === kiwiSaver.defaultRate ? " (default)" : ""}
               </option>
             ))}
           </Select>
           <p {...stylex.props(styles.hint)}>
-            {`${formatPercent(KIWISAVER_DEFAULT)} is the default from 1 April 2026. ${formatPercent(KIWISAVER_REDUCED)} needs a temporary rate reduction.`}
+            {`${formatPercent(kiwiSaver.defaultRate)} is the default from ${kiwiSaver.defaultSince}. ${formatPercent(kiwiSaver.reducedRate)} needs a temporary rate reduction.`}
           </p>
         </div>
 
@@ -278,11 +276,11 @@ export function SettingsDialog({
             aria-describedby={codeHintId}
             value={secondaryCode}
             onChange={(e) => {
-              if (isSecondaryCode(e.target.value))
+              if (isSecondaryCode(codeOptions, e.target.value))
                 onSecondaryCodeChange(e.target.value);
             }}
           >
-            {SECONDARY_CODE_OPTIONS.map((option) => (
+            {codeOptions.map((option) => (
               <option key={option.code} value={option.code}>
                 {codeLabel(option)}
               </option>
@@ -291,8 +289,8 @@ export function SettingsDialog({
           <p id={codeHintId} {...stylex.props(styles.hint)}>
             Used when Secondary income is on. Pick the band your total income
             from all your jobs is in. {secondaryCode} takes{" "}
-            {formatPercent(SECONDARY_CODES[secondaryCode])} of every dollar from
-            that job.
+            {formatPercent(secondaryRate(secondaryCode, taxYear))} of every
+            dollar from that job.
           </p>
         </div>
 

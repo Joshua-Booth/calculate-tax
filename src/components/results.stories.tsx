@@ -6,7 +6,7 @@ import { expect, fn } from "storybook/test";
 
 import type { Inputs, Period } from "@/lib/tax";
 import { companion } from "@/lib/format";
-import { calculate, KIWISAVER_DEFAULT, perPeriod } from "@/lib/tax";
+import { calculate, perPeriod, TAX_2026_27 } from "@/lib/tax";
 
 import { Results } from "./results";
 
@@ -28,10 +28,11 @@ const styles = stylex.create({
  */
 function resultsFor(overrides: Partial<Inputs>, shown: Period = "year") {
   const inputs: Inputs = {
+    taxYear: TAX_2026_27,
     income: 85_000,
     period: "year",
     hoursPerWeek: 40,
-    kiwiSaverRate: KIWISAVER_DEFAULT,
+    kiwiSaverRate: TAX_2026_27.kiwiSaver.defaultRate,
     secondaryCode: "S",
     acc: true,
     kiwiSaver: true,

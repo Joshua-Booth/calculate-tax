@@ -4,33 +4,32 @@ import { describe, expect, it } from "vitest";
 
 import type { Inputs, Period, SecondaryCode } from "./tax";
 import {
-  ACC_LEVY,
   accLevy,
   calculate,
   cents,
-  IETC,
   incomeTax,
   independentEarnerTaxCredit,
-  KIWISAVER_DEFAULT,
-  KIWISAVER_RATES,
   PERIODS,
   perPeriod,
-  SECONDARY_CODE_OPTIONS,
-  SECONDARY_CODES,
+  secondaryCodeOptions,
+  secondaryRate,
   studentLoanRepayment,
+  TAX_YEARS,
   taxCode,
   toAnnual,
 } from "./tax";
 
 const BOUNDARIES = [
   0, 0.01, 15_600, 15_601, 24_000, 24_127.99, 24_128, 24_129, 53_500, 53_501,
-  66_000, 66_001, 70_000, 70_001, 78_100, 78_101, 156_641, 156_642, 180_000,
-  180_001, 1_000_000,
+  66_000, 66_001, 70_000, 70_001, 78_100, 78_101, 156_641, 156_642, 160_244,
+  160_245, 180_000, 180_001, 1_000_000,
 ];
 const BOOLS = [false, true];
 const HOURS = 40;
 
 type Options = Omit<Inputs, "income" | "period" | "hoursPerWeek">;
+
+const [FIRST_YEAR] = TAX_YEARS;
 
 // Every combination of the values on each axis, as one object per combination
 function cartesian<T extends Record<string, readonly unknown[]>>(
@@ -42,23 +41,24 @@ function cartesian<T extends Record<string, readonly unknown[]>>(
   return rows as { [K in keyof T]: T[K][number] }[];
 }
 
-const CODES: SecondaryCode[] = SECONDARY_CODE_OPTIONS.map((o) => o.code);
-const RATES: number[] = [...KIWISAVER_RATES];
-
-// Every on/off mix of the five tiles, each secondary code when it's a second job,
-// and each KiwiSaver rate when KiwiSaver is on
-const OPTIONS: Options[] = cartesian({
-  acc: BOOLS,
-  kiwiSaver: BOOLS,
-  secondary: BOOLS,
-  studentLoan: BOOLS,
-  taxCredits: BOOLS,
-}).flatMap((base) =>
-  cartesian({
-    secondaryCode: base.secondary ? CODES : (["S"] as SecondaryCode[]),
-    kiwiSaverRate: base.kiwiSaver ? RATES : [KIWISAVER_DEFAULT],
-  }).map((extra) => ({ ...base, ...extra }))
-);
+const OPTIONS: Options[] = TAX_YEARS.flatMap((taxYear) => {
+  const codes: SecondaryCode[] = secondaryCodeOptions(taxYear).map(
+    (o) => o.code
+  );
+  const { rates, defaultRate } = taxYear.kiwiSaver;
+  return cartesian({
+    acc: BOOLS,
+    kiwiSaver: BOOLS,
+    secondary: BOOLS,
+    studentLoan: BOOLS,
+    taxCredits: BOOLS,
+  }).flatMap((base) =>
+    cartesian({
+      secondaryCode: base.secondary ? codes : (["S"] as SecondaryCode[]),
+      kiwiSaverRate: base.kiwiSaver ? [...rates] : [defaultRate],
+    }).map((extra) => ({ ...base, ...extra, taxYear }))
+  );
+});
 
 const CASES: Inputs[] = OPTIONS.flatMap((options) =>
   BOUNDARIES.flatMap((annual) =>
@@ -78,6 +78,7 @@ function expectedCodePrefix(inputs: Inputs, taxCredit: number) {
 
 function checkCase(inputs: Inputs) {
   const b = calculate(inputs);
+  const year = inputs.taxYear;
 
   // Each line follows its own rule, and options that are off add nothing
   expect({
@@ -89,17 +90,17 @@ function checkCase(inputs: Inputs) {
   }).toEqual({
     incomeTax: cents(
       inputs.secondary
-        ? b.gross * SECONDARY_CODES[inputs.secondaryCode]
-        : incomeTax(b.gross)
+        ? b.gross * secondaryRate(inputs.secondaryCode, year)
+        : incomeTax(b.gross, year)
     ),
-    acc: inputs.acc ? cents(accLevy(b.gross)) : 0,
+    acc: inputs.acc ? cents(accLevy(b.gross, year)) : 0,
     kiwiSaver: inputs.kiwiSaver ? cents(b.gross * inputs.kiwiSaverRate) : 0,
     studentLoan: inputs.studentLoan
-      ? cents(studentLoanRepayment(b.gross, inputs.secondary))
+      ? cents(studentLoanRepayment(b.gross, inputs.secondary, year))
       : 0,
     taxCredit:
       inputs.taxCredits && !inputs.secondary
-        ? cents(independentEarnerTaxCredit(b.gross))
+        ? cents(independentEarnerTaxCredit(b.gross, year))
         : 0,
   });
 
@@ -120,9 +121,9 @@ function checkCase(inputs: Inputs) {
       b.gross - b.incomeTax - b.acc - b.kiwiSaver - b.studentLoan + b.taxCredit
     )
   );
-  expect(b.takeHome).toBeLessThanOrEqual(b.gross + IETC.amount);
+  expect(b.takeHome).toBeLessThanOrEqual(b.gross + year.ietc.amount);
   expect(b.acc).toBeLessThanOrEqual(
-    cents(ACC_LEVY.maxEarnings * ACC_LEVY.rate)
+    cents(year.accLevy.maxEarnings * year.accLevy.rate)
   );
 
   // The tax code matches the options
@@ -152,26 +153,30 @@ describe("every combination at every boundary", () => {
     expect(CASES.length).toBeGreaterThan(10_000);
   });
 
-  it("keeps every breakdown consistent", () => {
-    let checked = 0;
-    for (const inputs of CASES) {
-      checkCase(inputs);
-      checked++;
-    }
-    expect(checked).toBe(CASES.length);
-  });
+  // Thousands of cases each, so slower than most tests under coverage on CI
+  for (const year of TAX_YEARS)
+    it(
+      `keeps every ${year.name} breakdown consistent`,
+      { timeout: 30_000 },
+      () => {
+        const cases = CASES.filter((inputs) => inputs.taxYear === year);
+        for (const inputs of cases) checkCase(inputs);
+        expect(cases).toHaveLength(CASES.length / TAX_YEARS.length);
+      }
+    );
 });
 
 describe("income tax", () => {
   it("is exact at each band edge", () => {
-    expect(incomeTax(53_500)).toBeCloseTo(8_270.5, 2);
-    expect(incomeTax(78_100)).toBeCloseTo(15_650.5, 2);
-    expect(incomeTax(180_000)).toBeCloseTo(49_277.5, 2);
+    expect(incomeTax(53_500, FIRST_YEAR)).toBeCloseTo(8_270.5, 2);
+    expect(incomeTax(78_100, FIRST_YEAR)).toBeCloseTo(15_650.5, 2);
+    expect(incomeTax(180_000, FIRST_YEAR)).toBeCloseTo(49_277.5, 2);
   });
 
   it("never goes down as income goes up, and the top rate is 39%", () => {
     for (let income = 250; income <= 250_000; income += 250) {
-      const step = incomeTax(income) - incomeTax(income - 250);
+      const step =
+        incomeTax(income, FIRST_YEAR) - incomeTax(income - 250, FIRST_YEAR);
       expect(step).toBeGreaterThanOrEqual(0);
       expect(step).toBeLessThanOrEqual(250 * 0.39 + 1e-9);
     }
@@ -180,15 +185,15 @@ describe("income tax", () => {
 
 describe("secondary codes", () => {
   it("covers every band without gaps", () => {
-    expect(SECONDARY_CODE_OPTIONS.map((o) => [o.code, o.from, o.upTo])).toEqual(
-      [
-        ["SB", 0, 15_600],
-        ["S", 15_601, 53_500],
-        ["SH", 53_501, 78_100],
-        ["ST", 78_101, 180_000],
-        ["SA", 180_001, Infinity],
-      ]
-    );
+    expect(
+      secondaryCodeOptions(FIRST_YEAR).map((o) => [o.code, o.from, o.upTo])
+    ).toEqual([
+      ["SB", 0, 15_600],
+      ["S", 15_601, 53_500],
+      ["SH", 53_501, 78_100],
+      ["ST", 78_101, 180_000],
+      ["SA", 180_001, Infinity],
+    ]);
   });
 });
 
@@ -203,6 +208,7 @@ describe("periods", () => {
 
   it("round-trips a year through each period", () => {
     const b = calculate({
+      taxYear: FIRST_YEAR,
       income: 72_345.67,
       period: "year",
       hoursPerWeek: 37.5,

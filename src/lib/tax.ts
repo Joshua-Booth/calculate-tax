@@ -55,7 +55,8 @@ const IETC = {
   abatement: 0.13,
 } as const;
 
-// ird.govt.nz/kiwisaver-changes
+// ird.govt.nz/kiwisaver-changes and
+// ird.govt.nz/kiwisaver/kiwisaver-individuals/growing-my-kiwisaver-account/employee-contributions-to-kiwisaver
 const KIWISAVER_FROM_1_APRIL_2026 = {
   rates: [0.03, 0.035, 0.04, 0.06, 0.08, 0.1],
   defaultRate: 0.035,
@@ -146,7 +147,6 @@ export interface Inputs {
   income: number;
   period: Period;
   hoursPerWeek: number;
-  acc: boolean;
   kiwiSaver: boolean;
   kiwiSaverRate: number;
   secondary: boolean;
@@ -236,14 +236,32 @@ export function incomeTax(annual: number, year: TaxYear) {
 }
 
 /**
- * The ACC earners' levy, which stops at the maximum liable earnings.
- * @param annual - Income for the year
+ * The ACC earners' levy. A main job stops at the maximum liable earnings, but
+ * PAYE on a second job takes the levy on every dollar (IR335 employer's guide,
+ * ird.govt.nz/-/media/project/ir/home/documents/forms-and-guides/ir300---ir399/ir335/ir335.pdf).
+ * @param annual - Income for the year from this job
+ * @param secondary - Whether this is a second job
  * @param year - The tax year's rates
  * @returns The levy for the year, before rounding
  */
-export function accLevy(annual: number, year: TaxYear) {
+export function accLevy(annual: number, secondary: boolean, year: TaxYear) {
   const { rate, maxEarnings } = year.accLevy;
-  return Math.min(annual, maxEarnings) * rate;
+  return (secondary ? annual : Math.min(annual, maxEarnings)) * rate;
+}
+
+/**
+ * Whether a main job's earnings pass the maximum the ACC levy is taken on.
+ * @param annual - Income for the year from this job
+ * @param secondary - Whether this is a second job, which has no maximum
+ * @param year - The tax year's rates
+ * @returns True when the levy has stopped growing
+ */
+export function accLevyCapped(
+  annual: number,
+  secondary: boolean,
+  year: TaxYear
+) {
+  return !secondary && annual > year.accLevy.maxEarnings;
 }
 
 /**
@@ -316,7 +334,7 @@ export function calculate(inputs: Inputs): Breakdown {
       ? gross * secondaryRate(inputs.secondaryCode, inputs.taxYear)
       : incomeTax(gross, inputs.taxYear)
   );
-  const acc = inputs.acc ? cents(accLevy(gross, inputs.taxYear)) : 0;
+  const acc = cents(accLevy(gross, inputs.secondary, inputs.taxYear));
   const kiwiSaver = inputs.kiwiSaver ? cents(gross * inputs.kiwiSaverRate) : 0;
   const studentLoan = inputs.studentLoan
     ? cents(studentLoanRepayment(gross, inputs.secondary, inputs.taxYear))

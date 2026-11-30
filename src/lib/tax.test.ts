@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Inputs } from "./tax";
 import {
   accLevy,
+  accLevyCapped,
   calculate,
   incomeTax,
   independentEarnerTaxCredit,
@@ -26,7 +27,6 @@ const base: Inputs = {
   income: 85_000,
   period: "year",
   hoursPerWeek: 40,
-  acc: true,
   kiwiSaver: true,
   kiwiSaverRate: 0.035,
   secondary: false,
@@ -50,14 +50,22 @@ describe("income tax bands", () => {
 
 describe("ACC earners’ levy", () => {
   it("is 1.75% of earnings in 2026–27", () => {
-    expect(accLevy(85_000, Y2026)).toBeCloseTo(1_487.5, 2);
+    expect(accLevy(85_000, false, Y2026)).toBeCloseTo(1_487.5, 2);
   });
   it("stops at the maximum liable earnings", () => {
-    expect(accLevy(250_000, Y2026)).toBeCloseTo(2_741.22, 2);
+    expect(accLevy(250_000, false, Y2026)).toBeCloseTo(2_741.22, 2);
   });
   it("is 1.83% up to $160,244 in 2027–28", () => {
-    expect(accLevy(85_000, Y2027)).toBeCloseTo(1_555.5, 2);
-    expect(accLevy(250_000, Y2027)).toBeCloseTo(2_932.47, 2);
+    expect(accLevy(85_000, false, Y2027)).toBeCloseTo(1_555.5, 2);
+    expect(accLevy(250_000, false, Y2027)).toBeCloseTo(2_932.47, 2);
+  });
+  it("has no maximum on a second job", () => {
+    expect(accLevy(250_000, true, Y2026)).toBeCloseTo(4_375, 2);
+  });
+  it("is capped only for a main job over the maximum", () => {
+    expect(accLevyCapped(156_641, false, Y2026)).toBe(false);
+    expect(accLevyCapped(156_642, false, Y2026)).toBe(true);
+    expect(accLevyCapped(250_000, true, Y2026)).toBe(false);
   });
 });
 
@@ -203,12 +211,12 @@ describe("calculate", () => {
       income: 50_000,
       studentLoan: false,
       kiwiSaver: false,
-      acc: false,
       taxCredits: true,
     });
     expect(b.incomeTax).toBe(7_658);
+    expect(b.acc).toBe(875);
     expect(b.taxCredit).toBe(520);
-    expect(b.takeHome).toBe(42_862);
+    expect(b.takeHome).toBe(41_987);
   });
   it("handles an empty income", () => {
     expect(calculate({ ...base, income: Number.NaN }).takeHome).toBe(0);

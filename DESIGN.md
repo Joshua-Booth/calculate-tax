@@ -184,7 +184,7 @@ Tax made calm and readable. One soft white card holds the whole job: the details
 
 It should feel calm, friendly and a little playful. Corners are generous, the palette is soft, and Lato carries all the type: Heavy for the title and field labels, Black for the one number that matters. Controls are tactile. Option tiles sit slightly raised and fill with Dusk Lilac and a lilac glow when they're on, so what you've ticked shows at a glance. Density is low: each screen asks for a handful of things and gives one answer.
 
-The design began in March 2020 as a single mobile screen for Instagram, and the phone layout still follows it, with Details and Results as two tabs and the tiles three over two. Tablet and desktop extend that screen rather than replace it.
+The design began in March 2020 as a single mobile screen for Instagram, and the phone layout still follows it, with Details and Results as two tabs. Its tiles ran three over two until ACC became a deduction everyone pays, and the four that are left run two over two. Tablet and desktop extend that screen rather than replace it.
 
 **Key Characteristics:**
 
@@ -250,7 +250,7 @@ Breakdown series, for data only:
 - **Field label** (800, 16px/24px, Dusk Lilac): labels above fields, such as "Income" and "Tax code".
 - **Body** (400, 16px/24px): running text and the per-period line under the figure. The subtitle steps up to 18px/26px on desktop.
 - **Body strong** (700, 16px/24px): button text, typed values and breakdown values.
-- **Label** (700, 14px/20px): legends (in Dusk Lilac), segments, tiles, tabs and the chip. Tiles and segments drop to 13px on the narrowest phones.
+- **Label** (700, 14px/20px): legends (in Dusk Lilac), segments, tiles, tabs and the chip. Segments drop to 13px on the narrowest phones.
 - **Small** (400, 14px/20px, Slate): the footnote, hints, the settings summary and the footer.
 - **Overline** (700, 12px/16px, 0.08em, uppercase, Slate): "Your take-home pay". The only uppercase text.
 
@@ -264,11 +264,11 @@ Breakdown series, for data only:
 
 Three layouts, on breakpoints whose ranges don't overlap, so no style depends on media query order:
 
-- **Phone (under 640px):** full-bleed white with 24px side padding and no card. Details and Results are two tabs. The tab bar sticks to the bottom of a screen too short for the pane, and gains a hairline and a soft shadow while stuck. Tiles run three over two.
+- **Phone (under 640px):** full-bleed white with 24px side padding and no card. Details and Results are two tabs. The tab bar sticks to the bottom of a screen too short for the pane, and gains a hairline and a soft shadow while stuck. Tiles run two over two at 106px tall, the 2020 tiles' height, and sit four to a row from 540px.
 - **Tablet (640px to 1199px):** a card up to 640px wide, centred on the haze, with 40px inside. The tabs stay.
 - **Desktop (1200px and up):** a card up to 1280px wide, split 11:9 into Details and Results, 48px inside each. Results update as you type, so the Calculate button and the tabs go. The page has 40px side padding up to 1359px and 80px from 1360px.
 
-All five tiles sit in one row from 540px. Below 380px, segment padding and type step down by a pixel or two so all five periods still fit.
+All four tiles sit in one row from 540px. Below 380px, segment padding and type step down by a pixel or two so all five periods still fit.
 
 Spacing runs on a 4px scale (4, 8, 12, 16, 20, 24, 32, 40, 48, 64). Blocks in a pane are 24px apart (32px in desktop Details). Related controls such as fields and tiles are 12px apart. A label sits 8px above its control, and a subtitle 4px under its heading.
 
@@ -345,7 +345,7 @@ Soft and pressable: rounded, slightly raised, and clearly lit up when on.
 
 The signature control.
 
-- Square checkbox tiles, 16px radius, with a 32px icon over a 14px bold centred label. A two-line label makes the row taller, and every tile in the row matches.
+- Checkbox tiles, 16px radius, square four to a row and 106px tall two to a row, with a 32px icon over a 14px bold centred label. A two-line label makes the row taller, and every tile in the row matches.
 - **Off:** white, Hairline border, Slate icon and text, Raised shadow. Hover turns the border Soft Lavender and the text Ink.
 - **On:** Dusk Lilac fill, white icon and text, and the accent glow.
 - Background, colour and shadow change over 120ms, or instantly with reduced motion.
@@ -377,7 +377,7 @@ The payslip itself.
 - **Do** make new controls soft and pressable: 12px to 16px radius, white at rest, Dusk Lilac and the accent glow when on, and a visible 2px Dusk Lilac focus outline.
 - **Do** give any new deduction its own series colour, used in both the bar and its row's swatch.
 - **Do** check new UI at every width from 320px to 1920px with `mise run test:e2e`, and shrink type or padding a step on small phones before dropping content.
-- **Do** keep the phone layout true to the 2020 screen: Details and Results as tabs, tiles three over two.
+- **Do** keep the phone layout true to the 2020 screen: Details and Results as tabs, tiles two over two.
 - **Do** keep transitions at 120ms on colour, background and shadow, and drop them to 0s under `prefers-reduced-motion`.
 
 ### Don't:

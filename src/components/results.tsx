@@ -20,7 +20,7 @@ import {
   PER_PERIOD,
   PERIOD_OPTIONS,
 } from "@/lib/format";
-import { secondaryRate } from "@/lib/tax";
+import { accLevyCapped, secondaryRate } from "@/lib/tax";
 
 import { SegmentedControl } from "./segmented-control";
 
@@ -155,7 +155,7 @@ function taxCreditNote(b: Breakdown, inputs: Inputs) {
   return `Only from ${formatWholeMoney(from)} to ${formatWholeMoney(to)}`;
 }
 
-function lines(b: Breakdown, inputs: Inputs): Line[] {
+function lines(b: Breakdown, inputs: Inputs, annualGross: number): Line[] {
   const { accLevy, studentLoan } = inputs.taxYear;
   const out: Line[] = [
     { key: "gross", label: "Gross income", value: formatMoney(b.gross) },
@@ -170,15 +170,16 @@ function lines(b: Breakdown, inputs: Inputs): Line[] {
     series: "paye",
     share: b.incomeTax,
   });
-  if (inputs.acc)
-    out.push({
-      key: "acc",
-      label: "ACC earners’ levy",
-      note: formatPercent(accLevy.rate),
-      value: formatDeduction(b.acc),
-      series: "acc",
-      share: b.acc,
-    });
+  out.push({
+    key: "acc",
+    label: "ACC earners’ levy",
+    note: accLevyCapped(annualGross, inputs.secondary, inputs.taxYear)
+      ? `${formatPercent(accLevy.rate)}, capped`
+      : formatPercent(accLevy.rate),
+    value: formatDeduction(b.acc),
+    series: "acc",
+    share: b.acc,
+  });
   if (inputs.kiwiSaver)
     out.push({
       key: "kiwisaver",
@@ -256,7 +257,7 @@ export function Results({
   inputs,
   shown,
   onShownChange,
-  hasIncome,
+  annualGross,
   companion,
   headingRef,
 }: {
@@ -264,12 +265,13 @@ export function Results({
   inputs: Inputs;
   shown: Period;
   onShownChange: (p: Period) => void;
-  hasIncome: boolean;
+  annualGross: number;
   companion: string;
   headingRef: Ref<HTMLHeadingElement>;
 }) {
   const amount = formatMoney(breakdown.takeHome);
-  const rows = lines(breakdown, inputs);
+  const hasIncome = annualGross > 0;
+  const rows = lines(breakdown, inputs, annualGross);
   return (
     <>
       <div {...stylex.props(styles.hero)}>

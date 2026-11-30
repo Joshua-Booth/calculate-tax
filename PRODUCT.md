@@ -38,7 +38,7 @@ What it offers over IRD's own calculator and the ad-supported ones:
 **Does now:**
 
 - Income per hour, week, fortnight, month or year.
-- Options: ACC levy (on by default), KiwiSaver, Secondary income, Student loan, Tax credits.
+- Options: KiwiSaver, Secondary income, Student loan, Tax credits. The ACC earners' levy is always taken, as it is for every employee, and says when it's capped.
 - Advanced settings: KiwiSaver rate (3%, 3.5% default, 4%, 6%, 8% or 10%), hours a week (40 until set) to convert hourly pay, and a secondary tax code (SB, S, SH, ST, SA).
 - Works out the tax code from the options, with an explainer.
 - Results: take-home pay with a second figure for scale, a breakdown bar and a row per deduction, shown per any period.

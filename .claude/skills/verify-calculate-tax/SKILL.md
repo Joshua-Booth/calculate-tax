@@ -7,7 +7,7 @@ description: Launch Calculate Tax (the New Zealand take-home pay calculator) as 
 
 # Verify Calculate Tax
 
-Calculate Tax is one page: a form (income, pay period, five option tiles, an Advanced settings dialog) and a results pane with the take-home pay and a breakdown. It's a static export (`next build` writes `out/`) with no backend, no login, no storage and no network calls. All state lives in the page and resets on reload. So there's no database or seed data to set up: every journey starts from `page.goto("/")` with the defaults.
+Calculate Tax is one page: a form (income, pay period, four option tiles, an Advanced settings dialog) and a results pane with the take-home pay and a breakdown. It's a static export (`next build` writes `out/`) with no backend, no login, no storage and no network calls. All state lives in the page and resets on reload. So there's no database or seed data to set up: every journey starts from `page.goto("/")` with the defaults.
 
 The surface this skill drives is the built site in a browser, the same files Netlify serves. Two other surfaces aren't covered here:
 
@@ -91,7 +91,7 @@ Projects (`--project`, default `desktop,phone`):
 | `firefox`      | Firefox, 1440×960                        | Two panes                                     |
 | `width`        | Chromium at `--width` × `--height` (900) | Whatever that width gets; only with `--width` |
 
-The layout breakpoints are 640px (phone to tablet) and 1200px (tabs to two panes). Smaller ones adjust spacing and type at 350, 360 and 380px, put all five tiles in one row from 540px, and widen the desktop padding from 1360px. `src/styles/tokens.stylex.ts` lists them all. To check either side of one, drive at that width and one pixel under it.
+The layout breakpoints are 640px (phone to tablet) and 1200px (tabs to two panes). Smaller ones adjust spacing and type at 350 and 380px, put all four tiles in one row from 540px, and widen the desktop padding from 1360px. `src/styles/tokens.stylex.ts` lists them all. To check either side of one, drive at that width and one pixel under it.
 
 `--label before` or `--label after` names the evidence folder, so a pair of runs is easy to find.
 
@@ -136,7 +136,7 @@ Stable handles. Use these rather than CSS classes or positions:
 | Income                | `getByRole("textbox", { name: "Income" })`                                                                                                                                  |
 | Tax code              | `getByTestId("tax-code")`; help: `getByRole("button", { name: "What does my tax code mean?" })`                                                                             |
 | Pay periods           | `getByRole("group", { name: "Income is per" })`, `getByRole("group", { name: "Show amounts per" })`, then `getByRole("radio", { name: "Week" })`                            |
-| Option tiles          | `getByRole("checkbox", { name: "ACC levy" })`, and `KiwiSaver`, `Secondary income`, `Student loan`, `Tax credits`                                                           |
+| Option tiles          | `getByRole("checkbox", { name: "KiwiSaver" })`, and `Secondary income`, `Student loan`, `Tax credits`. ACC has no tile: its row is always in the breakdown              |
 | Buttons               | `Calculate` (below 1200px only), `Advanced settings` (`Settings` on phones, so match `/settings/i`)                                                                         |
 | Settings dialog       | `getByRole("dialog", { name: "Advanced settings" })`; `combobox` `KiwiSaver contribution` and `Secondary tax code`; `spinbutton` `Hours a week`; buttons `Done` and `Close` |
 | Tabs (below 1200px)   | `getByRole("tablist", { name: "Calculator" })` with `tab` `Details` and `Results`                                                                                           |

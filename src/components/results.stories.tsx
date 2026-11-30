@@ -34,7 +34,6 @@ function resultsFor(overrides: Partial<Inputs>, shown: Period = "year") {
     hoursPerWeek: 40,
     kiwiSaverRate: TAX_2026_27.kiwiSaver.defaultRate,
     secondaryCode: "S",
-    acc: true,
     kiwiSaver: true,
     secondary: false,
     studentLoan: true,
@@ -46,7 +45,7 @@ function resultsFor(overrides: Partial<Inputs>, shown: Period = "year") {
     inputs,
     shown,
     breakdown: perPeriod(annual, shown, inputs.hoursPerWeek),
-    hasIncome: annual.gross > 0,
+    annualGross: annual.gross,
     companion: companion(annual, shown, inputs.hoursPerWeek),
   };
 }
@@ -91,6 +90,15 @@ export const TaxCredit = meta.story({
     studentLoan: false,
     taxCredits: true,
   }),
+});
+
+export const OverTheAccCap = meta.story({
+  args: resultsFor({ income: 200_000 }, "week"),
+  play: async ({ canvas }) => {
+    const row = canvas.getByText("ACC earners’ levy").closest("[data-row]");
+    await expect(row).toHaveTextContent("1.75%, capped");
+    await expect(row).toHaveTextContent("−$52.72");
+  },
 });
 
 export const SecondJob = meta.story({

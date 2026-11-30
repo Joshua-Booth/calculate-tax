@@ -34,7 +34,7 @@ Preconditions:
 
 ## Gotchas
 
-- The layouts change at 640px and 1200px, and the tiles go from rows of three and two to one row of five at 540px. Check a layout change on both sides of each (`--width 639`, `--width 640`, `--width 1199`, `--width 1200`). `src/styles/tokens.stylex.ts` lists the smaller breakpoints too. `mise run test:e2e` sweeps 28 widths from 320 to 1920 for overflow and clipped text.
+- The layouts change at 640px and 1200px, and the tiles go from two over two to one row of four at 540px. Check a layout change on both sides of each (`--width 639`, `--width 640`, `--width 1199`, `--width 1200`). `src/styles/tokens.stylex.ts` lists the smaller breakpoints too. `mise run test:e2e` sweeps 28 widths from 320 to 1920 for overflow and clipped text.
 - The tab bar sticks to the bottom of a short screen and shows a shadow only while content scrolls under it. Prove that with a short viewport (`--height 600`), as `tests/e2e/calculator.spec.ts` does.
 - Calculate focuses the heading in the next animation frame. Use `toBeFocused()`, which retries, not a one-off check.
 - WebKit doesn't Tab to form controls by default. Focus the tab with `.focus()` rather than pressing Tab, as this journey does.

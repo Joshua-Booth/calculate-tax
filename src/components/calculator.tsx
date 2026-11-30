@@ -208,14 +208,12 @@ const styles = stylex.create({
     lineHeight: lineHeights.title,
     fontWeight: 700,
   },
-  // Explicit columns: three and two on phones, as in the design, then all five
-  // in a row, so the tiles never leave one on its own
   tiles: {
     clear: "both",
     display: "grid",
     gridTemplateColumns: {
-      default: "repeat(3, minmax(0, 1fr))",
-      [breakpoints.fiveTiles]: "repeat(5, minmax(0, 1fr))",
+      default: "repeat(2, minmax(0, 1fr))",
+      [breakpoints.tilesInOneRow]: "repeat(4, minmax(0, 1fr))",
     },
     // A two-line label can make a tile taller than square; every row matches it
     gridAutoRows: "1fr",
@@ -312,8 +310,7 @@ const styles = stylex.create({
   },
 });
 
-type OptionKey =
-  "acc" | "kiwiSaver" | "secondary" | "studentLoan" | "taxCredits";
+type OptionKey = "kiwiSaver" | "secondary" | "studentLoan" | "taxCredits";
 
 const TABS = ["details", "results"] as const;
 type Tab = (typeof TABS)[number];
@@ -326,7 +323,6 @@ const TAB_LABEL: Record<Tab, string> = {
 const ANNOUNCE_DELAY_MS = 500;
 
 const OPTIONS: { key: OptionKey; label: string; icon: IconName }[] = [
-  { key: "acc", label: "ACC levy", icon: "stethoscope" },
   { key: "kiwiSaver", label: "KiwiSaver", icon: "wallet" },
   { key: "secondary", label: "Secondary income", icon: "travel-case" },
   { key: "studentLoan", label: "Student loan", icon: "education" },
@@ -396,15 +392,12 @@ export default function Calculator({
   const [period, setPeriod] = useState<Period>("year");
   const [shownChoice, setShownChoice] = useState<Period | null>(null);
   const [options, setOptions] = useState<Record<OptionKey, boolean>>({
-    acc: true,
     kiwiSaver: false,
     secondary: false,
     studentLoan: false,
     taxCredits: false,
   });
-  const [kiwiSaverRate, setKiwiSaverRate] = useState(
-    taxYear.kiwiSaver.defaultRate
-  );
+  const [kiwiSaverChoice, setKiwiSaverChoice] = useState<number | null>(null);
   const [hoursText, setHoursText] = useState(String(HOURS_PER_WEEK.fallback));
   const [secondaryCode, setSecondaryCode] = useState<SecondaryCode>("S");
   const [tab, setTab] = useState<Tab>("details");
@@ -420,6 +413,8 @@ export default function Calculator({
   // Until the hours are valid, the sums use a 40-hour week (the dialog says so)
   const hoursPerWeek = parseHours(hoursText) ?? HOURS_PER_WEEK.fallback;
   const income = parseAmount(incomeText);
+  // Until someone picks a rate, it follows the tax year's default
+  const kiwiSaverRate = kiwiSaverChoice ?? taxYear.kiwiSaver.defaultRate;
   const inputs: Inputs = {
     taxYear,
     income,
@@ -586,7 +581,7 @@ export default function Calculator({
             inputs={inputs}
             shown={shown}
             onShownChange={setShownChoice}
-            hasIncome={hasIncome}
+            annualGross={annual.gross}
             companion={companion(annual, shown, hoursPerWeek)}
             headingRef={resultsHeadingRef}
           />
@@ -632,7 +627,7 @@ export default function Calculator({
         dialogRef={dialogRef}
         taxYear={taxYear}
         kiwiSaverRate={kiwiSaverRate}
-        onKiwiSaverRateChange={setKiwiSaverRate}
+        onKiwiSaverRateChange={setKiwiSaverChoice}
         hoursText={hoursText}
         onHoursChange={setHoursText}
         secondaryCode={secondaryCode}

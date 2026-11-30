@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 
 import type { Plugin } from "vite";
@@ -20,9 +21,41 @@ const dropStylexDirective: Plugin = {
   },
 };
 
+// In dev, StyleX serves CSS from only the files compiled so far, so an early
+// request misses styles and fails with "Invalid empty selector" on breakpoint
+// rules (https://github.com/meta/stylex/issues/1497). Compile every file
+// first, as a build does.
+const compileStylexFirst: Plugin = {
+  name: "compile-stylex-first",
+  enforce: "pre",
+  configureServer(server) {
+    let compiled: Promise<unknown> | undefined;
+    server.middlewares.use((req, _res, next) => {
+      if (!req.url?.startsWith("/virtual:stylex.css")) {
+        next();
+        return;
+      }
+      // Start on the first request, not here: compiling before Vite has
+      // bundled its dependencies leaves stale import hashes, and pages 504
+      compiled ??= Promise.all(
+        fs
+          .globSync(["src/**/*.{ts,tsx}", ".storybook/*.tsx"], {
+            cwd: server.config.root,
+            exclude: ["src/app/**", "**/*.{test,spec}.{ts,tsx}"],
+          })
+          .map((file) => server.environments.client.warmupRequest(`/${file}`))
+      );
+      void compiled.finally(() => {
+        next();
+      });
+    });
+  },
+};
+
 export default defineConfig({
   plugins: [
     dropStylexDirective,
+    compileStylexFirst,
     stylex.vite({
       ...stylexOptions,
       // In dev this CSS can load before global.css, so name the reset layer

@@ -116,24 +116,16 @@ export function companion(
 
 /**
  * The advanced settings in play, shown beside the button that changes them.
- * @param inputs - The KiwiSaver, secondary code and hours settings
+ * @param inputs - The KiwiSaver and hours settings
  * @returns Text like "KiwiSaver 3.5% · 40 hours a week"
  */
 export function settingsSummary(
-  inputs: Pick<
-    Inputs,
-    | "hoursPerWeek"
-    | "kiwiSaver"
-    | "kiwiSaverRate"
-    | "secondary"
-    | "secondaryCode"
-  >
+  inputs: Pick<Inputs, "hoursPerWeek" | "kiwiSaver" | "kiwiSaverRate">
 ) {
   return [
     inputs.kiwiSaver
       ? `KiwiSaver ${formatPercent(inputs.kiwiSaverRate)}`
       : null,
-    inputs.secondary ? `Code ${inputs.secondaryCode}` : null,
     `${inputs.hoursPerWeek} hours a week`,
   ]
     .filter(Boolean)

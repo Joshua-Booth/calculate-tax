@@ -67,6 +67,15 @@ const styles = stylex.create({
     fontWeight: 700,
     color: colors.textSecondary,
   },
+  suffix: {
+    flexShrink: 0,
+    color: colors.textSecondary,
+  },
+  hint: {
+    fontSize: fontSizes.small,
+    lineHeight: lineHeights.small,
+    color: colors.textSecondary,
+  },
   input: {
     flexGrow: 1,
     flexShrink: 1,
@@ -157,19 +166,28 @@ const styles = stylex.create({
 });
 
 export function IncomeField({
+  label,
+  suffix,
+  hint,
   value,
   onChange,
   onBlur,
 }: {
+  label: string;
+  suffix?: string;
+  hint?: string;
   value: string;
   onChange: (text: string) => void;
   onBlur: () => void;
 }) {
   const id = useId();
+  const labelId = useId();
+  const suffixId = useId();
+  const hintId = useId();
   return (
     <div {...stylex.props(styles.field)}>
-      <label htmlFor={id} {...stylex.props(styles.label)}>
-        Income
+      <label id={labelId} htmlFor={id} {...stylex.props(styles.label)}>
+        {label}
       </label>
       <div {...stylex.props(styles.box)}>
         <span {...stylex.props(styles.prefix)} aria-hidden="true">
@@ -187,8 +205,22 @@ export function IncomeField({
             onChange(e.target.value.replaceAll(/[^\d.,]/g, ""));
           }}
           onBlur={onBlur}
+          aria-labelledby={
+            suffix === undefined ? undefined : `${labelId} ${suffixId}`
+          }
+          aria-describedby={hint === undefined ? undefined : hintId}
         />
+        {suffix !== undefined && (
+          <span id={suffixId} {...stylex.props(styles.suffix)}>
+            {suffix}
+          </span>
+        )}
       </div>
+      {hint !== undefined && (
+        <p id={hintId} {...stylex.props(styles.hint)}>
+          {hint}
+        </p>
+      )}
     </div>
   );
 }
@@ -240,7 +272,7 @@ export function TaxCodeField({
           </li>
           <li>
             <strong>SB, S, SH, ST</strong> and <strong>SA</strong> are for a
-            second job. Change the code in Advanced settings.
+            second job, picked by your total pay from every job.
           </li>
           <li>
             <strong>SL</strong> on the end means you repay a student loan.

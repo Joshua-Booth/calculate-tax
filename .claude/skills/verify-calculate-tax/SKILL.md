@@ -76,7 +76,7 @@ Shipped journeys, one per feature in [`features/`](features/README.md):
 | ------------------- | -------------------------------------------------------------------------------------------- |
 | `take-home`         | $85,000 with KiwiSaver and a student loan takes home $55,305.36, every row, the announcement |
 | `pay-periods`       | Fortnightly and hourly income, and results per week, fortnight, month, hour and year         |
-| `tax-codes`         | M, M SL, ME SL, the secondary codes from settings, and the help popover                      |
+| `tax-codes`         | M, M SL, ME SL, a second job's code from both jobs' pay, and the help popover                |
 | `advanced-settings` | KiwiSaver rate, hours a week with its error, Done, Escape and Close                          |
 | `layout-tabs`       | Desktop's two panes, and the Details/Results tabs, Calculate and arrow keys below 1200px     |
 
@@ -125,7 +125,7 @@ test("what the user does and sees", async ({ page }) => {
 A shipped journey imports the same files from `../../../../tests/e2e/helpers` and `./proof`.
 
 - Take `test` and `expect` from `tests/e2e/helpers.ts`, not from `@playwright/test`. Its `test` sets the browser clock to 1 October 2026, because the page picks its tax year by date and the pinned figures are 2026–27 ones. To see another year, call `page.clock.setFixedTime()` and reload, as the e2e "tax years" tests do.
-- `tests/e2e/helpers.ts` also holds the user actions the e2e suite uses: `setIncome`, `setTile`, `pickPeriod`, `showResults`, `showDetails`, `openSettings`, `closeSettings`, `row` and `isDesktop`. They work on every layout. For example, `showResults` presses Calculate below 1200px and just checks the pane on desktop. Use them, so a journey follows the app when the e2e suite does.
+- `tests/e2e/helpers.ts` also holds the user actions the e2e suite uses: `setIncome`, `setMainJobPay`, `setTile`, `pickPeriod`, `showResults`, `showDetails`, `openSettings`, `closeSettings`, `row` and `isDesktop`. They work on every layout. For example, `showResults` presses Calculate below 1200px and just checks the pane on desktop. Use them, so a journey follows the app when the e2e suite does.
 - `proof(page, step, read)` saves `NN-step.png` (full page, transitions finished), `NN-step.aria.yml` (the accessibility tree) and a line in `steps.jsonl` with the URL, viewport and the text of each locator in `read`. Call it straight after the `expect` that proves the step.
 - Money uses a real minus sign (`−$7,304.64`, U+2212), not a hyphen.
 
@@ -136,9 +136,9 @@ Stable handles. Use these rather than CSS classes or positions:
 | Income                | `getByRole("textbox", { name: "Income" })`                                                                                                                                  |
 | Tax code              | `getByTestId("tax-code")`; help: `getByRole("button", { name: "What does my tax code mean?" })`                                                                             |
 | Pay periods           | `getByRole("group", { name: "Income is per" })`, `getByRole("group", { name: "Show amounts per" })`, then `getByRole("radio", { name: "Week" })`                            |
-| Option tiles          | `getByRole("checkbox", { name: "KiwiSaver" })`, and `Secondary income`, `Student loan`, `Tax credits`. ACC has no tile: its row is always in the breakdown              |
+| Option tiles          | `getByRole("checkbox", { name: "KiwiSaver" })`, and `This is a second job`, `Student loan`, `Tax credits`. ACC has no tile: its row is always in the breakdown              |
 | Buttons               | `Calculate` (below 1200px only), `Advanced settings` (`Settings` on phones, so match `/settings/i`)                                                                         |
-| Settings dialog       | `getByRole("dialog", { name: "Advanced settings" })`; `combobox` `KiwiSaver contribution` and `Secondary tax code`; `spinbutton` `Hours a week`; buttons `Done` and `Close` |
+| Settings dialog       | `getByRole("dialog", { name: "Advanced settings" })`; `combobox` `KiwiSaver contribution`; `spinbutton` `Hours a week`; buttons `Done` and `Close` |
 | Tabs (below 1200px)   | `getByRole("tablist", { name: "Calculator" })` with `tab` `Details` and `Results`                                                                                           |
 | Results               | `getByTestId("take-home")`, `getByTestId("per-period")`, `getByTestId("breakdown")`, `getByRole("img", { name: /^Breakdown: / })`                                           |
 | Breakdown rows        | `[data-row="gross" \| "tax" \| "acc" \| "kiwisaver" \| "student-loan" \| "tax-credit" \| "take-home"] dd` (or `row(page, key)`)                                             |

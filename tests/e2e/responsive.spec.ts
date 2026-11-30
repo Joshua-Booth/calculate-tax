@@ -1,5 +1,5 @@
 // A sweep of screen widths from a small phone to a large desktop, with both sides of
-// every breakpoint (360, 380, 540, 640 and 1200). At each width the page is filled with
+// every breakpoint (350, 380, 540, 640 and 1200). At each width the page is filled with
 // the longest content it can show, then checked for sideways scrolling, anything off
 // screen, clipped text, overlapping rows, small tap targets and the right layout.
 // Runs in desktop Chrome and Firefox; the phone projects check their own screens in
@@ -11,7 +11,9 @@ import {
   expect,
   openSettings,
   setIncome,
+  setMainJobPay,
   setTile,
+  showDetails,
   showResults,
   test,
 } from "./helpers";
@@ -166,6 +168,19 @@ test.describe("every screen width", () => {
           fullPage: true,
         });
       }
+
+      await showDetails(page);
+      await setTile(page, "This is a second job", true);
+      await setMainJobPay(page, "1234567.89");
+      expect(await page.evaluate(audit)).toEqual([]);
+      if (!desktop) {
+        await showResults(page);
+        expect(await page.evaluate(audit)).toEqual([]);
+      }
+      await page.screenshot({
+        path: testInfo.outputPath(`${width}-second-job.png`),
+        fullPage: true,
+      });
     });
   }
 });

@@ -15,7 +15,7 @@ const styles = stylex.create({
 const meta = preview.meta({
   title: "Components/Field",
   component: IncomeField,
-  args: { value: "", onChange: fn(), onBlur: fn() },
+  args: { label: "Income", value: "", onChange: fn(), onBlur: fn() },
   parameters: figma("6212:20"),
   decorators: [
     (Story) => (
@@ -37,6 +37,23 @@ export const Income = meta.story({
 
 export const IncomeFilled = meta.story({
   args: { value: "85,000" },
+});
+
+export const MainJobPay = meta.story({
+  parameters: figma("6281:222"),
+  args: {
+    label: "Main job pays about",
+    suffix: "a year",
+    hint: "Only picks your tax code. It isn't added to your take-home pay.",
+    value: "60,000",
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("textbox", { name: "Main job pays about a year" })
+    ).toHaveAccessibleDescription(
+      "Only picks your tax code. It isn't added to your take-home pay."
+    );
+  },
 });
 
 export const TaxCode = meta.story({

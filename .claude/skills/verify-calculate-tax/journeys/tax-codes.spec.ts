@@ -1,10 +1,9 @@
 // Feature map: features/tax-codes.md
 import {
-  closeSettings,
   expect,
-  openSettings,
   row,
   setIncome,
+  setMainJobPay,
   setTile,
   showDetails,
   showResults,
@@ -30,15 +29,11 @@ test("the tax code follows the options, and the help explains it", async ({
   await expect(row(page, "tax-credit")).toHaveText("+$520.00");
   await proof(page, "me-sl-results", { credit: row(page, "tax-credit") });
 
-  // codes-secondary: a second job takes its code from settings and gets no credit
+  // codes-secondary: a second job's code follows the pay from both jobs, and it gets no credit
   await showDetails(page);
-  await setTile(page, "Secondary income", true);
+  await setTile(page, "This is a second job", true);
   await expect(taxCode).toHaveText("S SL");
-  await openSettings(page);
-  await page
-    .getByRole("combobox", { name: "Secondary tax code" })
-    .selectOption("SH");
-  await closeSettings(page);
+  await setMainJobPay(page, "20000");
   await expect(taxCode).toHaveText("SH SL");
   await showResults(page);
   await expect(row(page, "tax")).toHaveText("−$15,000.00");

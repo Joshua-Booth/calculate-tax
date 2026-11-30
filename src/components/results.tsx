@@ -20,7 +20,7 @@ import {
   PER_PERIOD,
   PERIOD_OPTIONS,
 } from "@/lib/format";
-import { accLevyCapped, secondaryRate } from "@/lib/tax";
+import { accLevyCapped, secondaryRate, secondJobCode } from "@/lib/tax";
 
 import { SegmentedControl } from "./segmented-control";
 
@@ -157,6 +157,7 @@ function taxCreditNote(b: Breakdown, inputs: Inputs) {
 
 function lines(b: Breakdown, inputs: Inputs, annualGross: number): Line[] {
   const { accLevy, studentLoan } = inputs.taxYear;
+  const code = secondJobCode(inputs, annualGross);
   const out: Line[] = [
     { key: "gross", label: "Gross income", value: formatMoney(b.gross) },
   ];
@@ -164,7 +165,7 @@ function lines(b: Breakdown, inputs: Inputs, annualGross: number): Line[] {
     key: "tax",
     label: "PAYE income tax",
     note: inputs.secondary
-      ? `${inputs.secondaryCode} ${formatPercent(secondaryRate(inputs.secondaryCode, inputs.taxYear))}`
+      ? `${code} ${formatPercent(secondaryRate(code, inputs.taxYear))}`
       : undefined,
     value: formatDeduction(b.incomeTax),
     series: "paye",
@@ -194,7 +195,7 @@ function lines(b: Breakdown, inputs: Inputs, annualGross: number): Line[] {
       key: "student-loan",
       label: "Student loan",
       note: inputs.secondary
-        ? formatPercent(studentLoan.rate)
+        ? `${formatPercent(studentLoan.rate)} of every dollar`
         : `${formatPercent(studentLoan.rate)} over ${formatWholeMoney(studentLoan.threshold)}`,
       value: formatDeduction(b.studentLoan),
       series: "studentLoan",
@@ -339,9 +340,9 @@ export function Results({
       <p {...stylex.props(styles.footnote)}>
         An estimate using {inputs.taxYear.name} rates from Inland Revenue:
         income tax, the ACC earners’ levy (capped at{" "}
-        {formatWholeMoney(inputs.taxYear.accLevy.maxEarnings)}) and student loan
-        repayments. Payroll rounds each pay, so yours can differ by a few cents.
-        Not financial advice.
+        {formatWholeMoney(inputs.taxYear.accLevy.maxEarnings)} for a main job)
+        and student loan repayments. Payroll rounds each pay, so yours can
+        differ by a few cents. Not financial advice.
       </p>
     </>
   );

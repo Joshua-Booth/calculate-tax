@@ -12,6 +12,7 @@ import {
   pickPeriod,
   row,
   setIncome,
+  setMainJobPay,
   setTile,
   showDetails,
   showResults,
@@ -32,7 +33,7 @@ test.describe("first load", () => {
     await expect(page.getByRole("checkbox")).toHaveCount(4);
     for (const name of [
       "KiwiSaver",
-      "Secondary income",
+      "This is a second job",
       "Student loan",
       "Tax credits",
     ])
@@ -192,41 +193,60 @@ test.describe("tax codes", () => {
     await expect(page.getByTestId("tax-code")).toHaveText("ME SL");
   });
 
-  test("every secondary code, with and without a student loan", async ({
+  test("a second job's code follows the pay from both jobs", async ({
     page,
   }) => {
-    await setIncome(page, "20000");
-    await setTile(page, "Secondary income", true);
-    await expect(page.getByTestId("tax-code")).toHaveText("S");
-    const codes: [string, string][] = [
-      ["SB", "−$2,100.00"],
-      ["S", "−$3,500.00"],
-      ["SH", "−$6,000.00"],
-      ["ST", "−$6,600.00"],
-      ["SA", "−$7,800.00"],
+    await setIncome(page, "10000");
+    await setTile(page, "This is a second job", true);
+    await expect(page.getByTestId("tax-code")).toHaveText("SB");
+    const codes: [string, string, string][] = [
+      ["0", "SB", "−$1,050.00"],
+      ["20000", "S", "−$1,750.00"],
+      ["60000", "SH", "−$3,000.00"],
+      ["100000", "ST", "−$3,300.00"],
+      ["200000", "SA", "−$3,900.00"],
     ];
-    for (const [code, tax] of codes) {
+    for (const [mainJob, code, tax] of codes) {
       await showDetails(page);
-      await openSettings(page);
-      await page
-        .getByRole("combobox", { name: "Secondary tax code" })
-        .selectOption(code);
-      await closeSettings(page);
+      await setMainJobPay(page, mainJob);
       await expect(page.getByTestId("tax-code")).toHaveText(code);
       await setTile(page, "Student loan", true);
       await expect(page.getByTestId("tax-code")).toHaveText(`${code} SL`);
       await showResults(page);
       await expect(row(page, "tax")).toHaveText(tax);
       // A second job repays 12% of every dollar, with no threshold
-      await expect(row(page, "student-loan")).toHaveText("−$2,400.00");
+      await expect(row(page, "student-loan")).toHaveText("−$1,200.00");
       await showDetails(page);
       await setTile(page, "Student loan", false);
     }
   });
 
+  test("asks for the main job's pay only for a second job", async ({
+    page,
+  }) => {
+    const mainJob = page.getByRole("textbox", { name: "Main job pays about" });
+    await expect(mainJob).toHaveCount(0);
+    await setTile(page, "This is a second job", true);
+    await expect(mainJob).toHaveAccessibleName("Main job pays about a year");
+    await expect(mainJob).toHaveAccessibleDescription(
+      "Only picks your tax code. It isn't added to your take-home pay."
+    );
+    await setIncome(page, "15000");
+    await setMainJobPay(page, "60000");
+    await setTile(page, "KiwiSaver", true);
+    await setTile(page, "Student loan", true);
+    await expect(page.getByTestId("tax-code")).toHaveText("SH SL");
+    await showResults(page);
+    await expect(row(page, "gross")).toHaveText("$15,000.00");
+    await expect(page.getByTestId("take-home")).toHaveText("$7,912.50");
+    await showDetails(page);
+    await setTile(page, "This is a second job", false);
+    await expect(mainJob).toHaveCount(0);
+  });
+
   test("a second job never gets the tax credit", async ({ page }) => {
     await setIncome(page, "40000");
-    await setTile(page, "Secondary income", true);
+    await setTile(page, "This is a second job", true);
     await setTile(page, "Tax credits", true);
     await expect(page.getByTestId("tax-code")).toHaveText("S");
     await showResults(page);

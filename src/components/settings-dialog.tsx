@@ -15,14 +15,8 @@ import {
 } from "@/styles/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
-import type { SecondaryCode, TaxYear } from "@/lib/tax";
-import {
-  formatPercent,
-  formatWholeMoney,
-  HOURS_PER_WEEK,
-  parseHours,
-} from "@/lib/format";
-import { secondaryCodeOptions, secondaryRate } from "@/lib/tax";
+import type { TaxYear } from "@/lib/tax";
+import { formatPercent, HOURS_PER_WEEK, parseHours } from "@/lib/format";
 
 import { Button } from "./button";
 import { Icon } from "./icons";
@@ -134,21 +128,6 @@ const styles = stylex.create({
   },
 });
 
-type CodeOption = ReturnType<typeof secondaryCodeOptions>[number];
-
-const isSecondaryCode = (
-  options: CodeOption[],
-  value: string
-): value is SecondaryCode => options.some((o) => o.code === value);
-
-// The code and its income band. The rate goes in the hint below, so the label
-// fits a phone-width select.
-const codeLabel = ({ code, from, upTo }: CodeOption) => {
-  if (from === 0) return `${code}: up to ${formatWholeMoney(upTo)}`;
-  if (upTo === Infinity) return `${code}: ${formatWholeMoney(from)} and over`;
-  return `${code}: ${formatWholeMoney(from)} to ${formatWholeMoney(upTo)}`;
-};
-
 function Select({
   children,
   ...props
@@ -170,8 +149,6 @@ export function SettingsDialog({
   onKiwiSaverRateChange,
   hoursText,
   onHoursChange,
-  secondaryCode,
-  onSecondaryCodeChange,
 }: {
   dialogRef: Ref<HTMLDialogElement>;
   taxYear: TaxYear;
@@ -179,16 +156,11 @@ export function SettingsDialog({
   onKiwiSaverRateChange: (rate: number) => void;
   hoursText: string;
   onHoursChange: (text: string) => void;
-  secondaryCode: SecondaryCode;
-  onSecondaryCodeChange: (code: SecondaryCode) => void;
 }) {
   const { kiwiSaver } = taxYear;
-  const codeOptions = secondaryCodeOptions(taxYear);
   const titleId = useId();
   const ksId = useId();
   const hoursId = useId();
-  const codeId = useId();
-  const codeHintId = useId();
   const hoursHintId = useId();
   const hoursErrorId = useId();
   const hoursInvalid = parseHours(hoursText) === null;
@@ -264,33 +236,6 @@ export function SettingsDialog({
           )}
           <p id={hoursHintId} {...stylex.props(styles.hint)}>
             Turns hourly pay into a year, and shows amounts per hour.
-          </p>
-        </div>
-
-        <div {...stylex.props(styles.field)}>
-          <label htmlFor={codeId} {...stylex.props(styles.label)}>
-            Secondary tax code
-          </label>
-          <Select
-            id={codeId}
-            aria-describedby={codeHintId}
-            value={secondaryCode}
-            onChange={(e) => {
-              if (isSecondaryCode(codeOptions, e.target.value))
-                onSecondaryCodeChange(e.target.value);
-            }}
-          >
-            {codeOptions.map((option) => (
-              <option key={option.code} value={option.code}>
-                {codeLabel(option)}
-              </option>
-            ))}
-          </Select>
-          <p id={codeHintId} {...stylex.props(styles.hint)}>
-            Used when Secondary income is on. Pick the band your total income
-            from all your jobs is in. {secondaryCode} takes{" "}
-            {formatPercent(secondaryRate(secondaryCode, taxYear))} of every
-            dollar from that job.
           </p>
         </div>
 

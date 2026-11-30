@@ -45,5 +45,5 @@ export const On = meta.story({
 });
 
 export const TwoLineLabel = meta.story({
-  args: { label: "Secondary income", icon: "travel-case" },
+  args: { label: "This is a second job", icon: "travel-case" },
 });

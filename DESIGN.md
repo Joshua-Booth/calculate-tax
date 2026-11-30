@@ -184,7 +184,7 @@ Tax made calm and readable. One soft white card holds the whole job: the details
 
 It should feel calm, friendly and a little playful. Corners are generous, the palette is soft, and Lato carries all the type: Heavy for the title and field labels, Black for the one number that matters. Controls are tactile. Option tiles sit slightly raised and fill with Dusk Lilac and a lilac glow when they're on, so what you've ticked shows at a glance. Density is low: each screen asks for a handful of things and gives one answer.
 
-The design began in March 2020 as a single mobile screen for Instagram, and the phone layout still follows it, with Details and Results as two tabs. Its tiles ran three over two until ACC became a deduction everyone pays, and the four that are left run two over two. Tablet and desktop extend that screen rather than replace it.
+The design began in March 2020 as a single mobile screen for Instagram, and the phone layout still follows it, with Details and Results as two tabs. Its tiles ran three over two until the ACC tile went, as every employee pays the levy, and the four that are left run two over two. Tablet and desktop extend that screen rather than replace it.
 
 **Key Characteristics:**
 

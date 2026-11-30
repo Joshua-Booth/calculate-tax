@@ -2,7 +2,7 @@
 // where a rule changes, checked against rules that must always hold.
 import { describe, expect, it } from "vitest";
 
-import type { Inputs, Period, SecondaryCode } from "./tax";
+import type { Inputs, Period } from "./tax";
 import {
   accLevy,
   calculate,
@@ -11,7 +11,6 @@ import {
   independentEarnerTaxCredit,
   PERIODS,
   perPeriod,
-  secondaryCodeOptions,
   secondaryRate,
   studentLoanRepayment,
   TAX_YEARS,
@@ -25,6 +24,7 @@ const BOUNDARIES = [
   160_245, 180_000, 180_001, 1_000_000,
 ];
 const BOOLS = [false, true];
+const MAIN_JOB_INCOMES = [0, 10_000, 40_000, 70_000, 150_000];
 const HOURS = 40;
 
 type Options = Omit<Inputs, "income" | "period" | "hoursPerWeek">;
@@ -42,9 +42,6 @@ function cartesian<T extends Record<string, readonly unknown[]>>(
 }
 
 const OPTIONS: Options[] = TAX_YEARS.flatMap((taxYear) => {
-  const codes: SecondaryCode[] = secondaryCodeOptions(taxYear).map(
-    (o) => o.code
-  );
   const { rates, defaultRate } = taxYear.kiwiSaver;
   return cartesian({
     kiwiSaver: BOOLS,
@@ -53,7 +50,7 @@ const OPTIONS: Options[] = TAX_YEARS.flatMap((taxYear) => {
     taxCredits: BOOLS,
   }).flatMap((base) =>
     cartesian({
-      secondaryCode: base.secondary ? codes : (["S"] as SecondaryCode[]),
+      mainJobIncome: base.secondary ? MAIN_JOB_INCOMES : [0],
       kiwiSaverRate: base.kiwiSaver ? [...rates] : [defaultRate],
     }).map((extra) => ({ ...base, ...extra, taxYear }))
   );
@@ -70,8 +67,14 @@ const CASES: Inputs[] = OPTIONS.flatMap((options) =>
   )
 );
 
-function expectedCodePrefix(inputs: Inputs, taxCredit: number) {
-  if (inputs.secondary) return inputs.secondaryCode;
+function expectedSecondaryCode(inputs: Inputs, gross: number) {
+  const total = gross + inputs.mainJobIncome;
+  const band = inputs.taxYear.incomeTaxBands.find((b) => total <= b.upTo);
+  return band?.secondaryCode;
+}
+
+function expectedCodePrefix(inputs: Inputs, gross: number, taxCredit: number) {
+  if (inputs.secondary) return expectedSecondaryCode(inputs, gross);
   return taxCredit > 0 ? "ME" : "M";
 }
 
@@ -89,7 +92,8 @@ function checkCase(inputs: Inputs) {
   }).toEqual({
     incomeTax: cents(
       inputs.secondary
-        ? b.gross * secondaryRate(inputs.secondaryCode, year)
+        ? b.gross *
+            secondaryRate(expectedSecondaryCode(inputs, b.gross) ?? "SA", year)
         : incomeTax(b.gross, year)
     ),
     acc: cents(accLevy(b.gross, inputs.secondary, year)),
@@ -130,7 +134,9 @@ function checkCase(inputs: Inputs) {
   const code = taxCode(inputs, b.gross);
   expect(code).toMatch(/^(M|ME|SB|S|SH|ST|SA)( SL)?$/);
   expect(code.endsWith(" SL")).toBe(inputs.studentLoan);
-  expect(code.split(" ")[0]).toBe(expectedCodePrefix(inputs, b.taxCredit));
+  expect(code.split(" ")[0]).toBe(
+    expectedCodePrefix(inputs, b.gross, b.taxCredit)
+  );
 
   // Every period's rows add up to its take-home pay
   for (const shown of PERIODS) {
@@ -183,20 +189,6 @@ describe("income tax", () => {
   });
 });
 
-describe("secondary codes", () => {
-  it("covers every band without gaps", () => {
-    expect(
-      secondaryCodeOptions(FIRST_YEAR).map((o) => [o.code, o.from, o.upTo])
-    ).toEqual([
-      ["SB", 0, 15_600],
-      ["S", 15_601, 53_500],
-      ["SH", 53_501, 78_100],
-      ["ST", 78_101, 180_000],
-      ["SA", 180_001, Infinity],
-    ]);
-  });
-});
-
 describe("periods", () => {
   it("converts hours, weeks, fortnights and months to a year", () => {
     expect(toAnnual(30, "hour", 37.5)).toBe(58_500);
@@ -215,7 +207,7 @@ describe("periods", () => {
       kiwiSaver: true,
       kiwiSaverRate: 0.04,
       secondary: false,
-      secondaryCode: "S",
+      mainJobIncome: 0,
       studentLoan: true,
       taxCredits: false,
     });

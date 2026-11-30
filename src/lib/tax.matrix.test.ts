@@ -153,14 +153,17 @@ describe("every combination at every boundary", () => {
     expect(CASES.length).toBeGreaterThan(10_000);
   });
 
-  it("keeps every breakdown consistent", () => {
-    let checked = 0;
-    for (const inputs of CASES) {
-      checkCase(inputs);
-      checked++;
-    }
-    expect(checked).toBe(CASES.length);
-  });
+  // Thousands of cases each, so slower than most tests under coverage on CI
+  for (const year of TAX_YEARS)
+    it(
+      `keeps every ${year.name} breakdown consistent`,
+      { timeout: 30_000 },
+      () => {
+        const cases = CASES.filter((inputs) => inputs.taxYear === year);
+        for (const inputs of cases) checkCase(inputs);
+        expect(cases).toHaveLength(CASES.length / TAX_YEARS.length);
+      }
+    );
 });
 
 describe("income tax", () => {

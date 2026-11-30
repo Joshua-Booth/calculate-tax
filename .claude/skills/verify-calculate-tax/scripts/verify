@@ -348,9 +348,9 @@ cmd_drive() {
   base=$(basename "$path" .spec.ts)
   stamp=$(date +%Y%m%d-%H%M%S)
   out="$EVIDENCE/$stamp-${label:-$name}-$base"
-  # mkdir fails if the folder exists, so drives started in the same second get their own
   mkdir -p "$EVIDENCE"
   until mkdir "$out" 2>/dev/null; do
+    [[ -e $out ]] || die "can't create $out. Check that ${EVIDENCE/#$REPO\//}/ is writable by you."
     n=$((n + 1))
     out="$EVIDENCE/$stamp-${label:-$name}-$base-$n"
   done
@@ -430,15 +430,16 @@ stop_one() {
     fi
   fi
   if [[ -f $dir/worktree ]]; then
-    local wt
+    local wt registered
     wt=$(<"$dir/worktree")
-    if [[ ! -e $wt ]]; then
-      # The checkout never got that far, so only git's record of it may be left
-      git -C "$REPO" worktree prune
-    elif git -C "$REPO" worktree remove --force "$wt"; then
-      say "removed worktree $wt"
-    else
-      say "couldn't remove worktree $wt. Remove it with: git worktree remove --force $wt"
+    registered=$(git -C "$REPO" worktree list --porcelain)
+    # remove --force clears git's record even when the folder is gone
+    if [[ -e $wt ]] || grep -qxF "worktree $wt" <<<"$registered"; then
+      if git -C "$REPO" worktree remove --force "$wt"; then
+        say "removed worktree $wt"
+      else
+        say "couldn't remove worktree $wt. Remove it with: git worktree remove --force $wt"
+      fi
     fi
   fi
   rm -rf "$dir"

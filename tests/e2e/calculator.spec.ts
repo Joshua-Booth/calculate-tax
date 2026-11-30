@@ -23,15 +23,13 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe("first load", () => {
-  test("shows the 2020 defaults: ACC on, code M, no results yet", async ({
+  test("shows every option off, code M and no results yet", async ({
     page,
   }) => {
     await expect(
       page.getByRole("heading", { name: "Tax Calculator", level: 1 })
     ).toBeVisible();
-    await expect(
-      page.getByRole("checkbox", { name: "ACC levy" })
-    ).toBeChecked();
+    await expect(page.getByRole("checkbox")).toHaveCount(4);
     for (const name of [
       "KiwiSaver",
       "Secondary income",
@@ -59,6 +57,9 @@ test.describe("first load", () => {
 });
 
 test.describe("tax years", () => {
+  // Not New Zealand, so the year has to come from the New Zealand date
+  test.use({ timezoneId: "America/Los_Angeles" });
+
   async function visitOn(page: Page, date: string) {
     await page.clock.setFixedTime(new Date(date));
     await page.reload();
@@ -86,6 +87,27 @@ test.describe("tax years", () => {
     await expect(
       page.getByText(/^An estimate using 2027–28 rates/)
     ).toContainText("capped at $160,244");
+  });
+});
+
+test.describe("ACC earners’ levy", () => {
+  test("is always taken, with no option to turn it off", async ({ page }) => {
+    await expect(page.getByRole("checkbox", { name: /ACC/ })).toHaveCount(0);
+    await setIncome(page, "60000");
+    await showResults(page);
+    await expect(page.locator('[data-row="acc"] dt')).toContainText("1.75%");
+    await expect(row(page, "acc")).toHaveText("−$1,050.00");
+  });
+
+  test("says it's capped past the maximum liable earnings", async ({
+    page,
+  }) => {
+    await setIncome(page, "200000");
+    await showResults(page);
+    await expect(page.locator('[data-row="acc"] dt')).toContainText(
+      "1.75%, capped"
+    );
+    await expect(row(page, "acc")).toHaveText("−$2,741.22");
   });
 });
 

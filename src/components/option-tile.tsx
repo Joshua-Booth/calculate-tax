@@ -17,6 +17,8 @@ import * as stylex from "@stylexjs/stylex";
 import type { IconName } from "./icons";
 import { Icon } from "./icons";
 
+const TILE_HEIGHT_IN_2020_PHONE_DESIGN = 106;
+
 const styles = stylex.create({
   tile: {
     position: "relative",
@@ -25,12 +27,15 @@ const styles = stylex.create({
     alignItems: "center",
     justifyContent: "center",
     gap: space.s8,
-    // Square when the label fits; otherwise the row grows and every tile fills it
-    aspectRatio: "1",
+    minHeight: {
+      default: TILE_HEIGHT_IN_2020_PHONE_DESIGN,
+      [breakpoints.tilesInOneRow]: null,
+    },
+    aspectRatio: { default: null, [breakpoints.tilesInOneRow]: "1" },
     height: "100%",
     minWidth: 0,
-    paddingBlock: { default: space.s12, [breakpoints.under360]: space.s8 },
-    paddingInline: { default: space.s8, [breakpoints.under360]: space.s4 },
+    paddingBlock: space.s12,
+    paddingInline: space.s8,
     borderWidth: strokes.thin,
     borderStyle: "solid",
     borderColor: { default: colors.borderSubtle, ":hover": colors.accentBrand },
@@ -56,9 +61,8 @@ const styles = stylex.create({
   },
   label: {
     maxWidth: "100%",
-    // Three tiles across a small phone leaves about 80px each, so the label shrinks
-    fontSize: { default: fontSizes.small, [breakpoints.under360]: 13 },
-    lineHeight: { default: lineHeights.small, [breakpoints.under360]: "18px" },
+    fontSize: fontSizes.small,
+    lineHeight: lineHeights.small,
     fontWeight: 700,
     textAlign: "center",
     overflowWrap: "anywhere",

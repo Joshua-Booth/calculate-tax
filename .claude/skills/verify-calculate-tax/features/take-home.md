@@ -5,7 +5,7 @@ A user types their income, turns on the deductions that apply to them, and sees 
 ## Sub-features
 
 - `take-home-empty` shows a prompt and no breakdown until there's an income.
-- `take-home-inputs` takes an income and the five option tiles (ACC levy, KiwiSaver, Secondary income, Student loan, Tax credits).
+- `take-home-inputs` takes an income and the four option tiles (KiwiSaver, Secondary income, Student loan, Tax credits). The ACC levy has no tile: it's always taken.
 - `take-home-breakdown` shows gross income, each deduction, the total and a breakdown bar.
 - `take-home-announce` tells screen readers the result half a second after typing stops.
 - `take-home-toggle` updates the total and removes the row when a tile is turned off.

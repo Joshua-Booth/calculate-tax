@@ -186,19 +186,27 @@ test.describe("option tiles", () => {
   test.use({ reducedMotion: "reduce" });
 
   for (const width of [320, 390, 640, 1200, 1440]) {
-    test(`are all the same height at ${width}px`, async ({
+    test(`are all the same height and fill every row at ${width}px`, async ({
       page,
       isMobile,
     }) => {
       test.skip(isMobile, "Desktop browsers set the width");
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/");
-      const heights = await page
+      const tiles = await page
         .locator("label:has(input[type=checkbox])")
-        .evaluateAll((tiles) =>
-          tiles.map((t) => Math.round(t.getBoundingClientRect().height))
+        .evaluateAll((labels) =>
+          labels.map((t) => {
+            const r = t.getBoundingClientRect();
+            return { top: Math.round(r.top), height: Math.round(r.height) };
+          })
         );
-      expect(new Set(heights).size).toBe(1);
+      expect(new Set(tiles.map((t) => t.height)).size).toBe(1);
+      // Every row is full, so no tile is left on its own
+      const perRow = Object.values(
+        Object.groupBy(tiles, (t) => String(t.top))
+      ).map((row) => row?.length);
+      expect(new Set(perRow).size).toBe(1);
     });
   }
 });

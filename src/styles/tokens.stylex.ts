@@ -96,10 +96,9 @@ export const breakpoints = stylex.defineConsts({
   desktop: "@media (min-width: 1200px)",
   desktopNarrow: "@media (min-width: 1200px) and (max-width: 1359px)",
   desktopWide: "@media (min-width: 1360px)",
-  fiveTiles: "@media (min-width: 540px)",
+  tilesInOneRow: "@media (min-width: 540px)",
   under380: "@media (max-width: 379px)",
   from350To379: "@media (min-width: 350px) and (max-width: 379px)",
   under350: "@media (max-width: 349px)",
-  under360: "@media (max-width: 359px)",
   reducedMotion: "@media (prefers-reduced-motion: reduce)",
 });

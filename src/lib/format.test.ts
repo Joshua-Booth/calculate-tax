@@ -99,7 +99,6 @@ describe("companion figure", () => {
     income: 85_000,
     period: "year",
     hoursPerWeek: 40,
-    acc: true,
     kiwiSaver: true,
     kiwiSaverRate: 0.035,
     secondary: false,

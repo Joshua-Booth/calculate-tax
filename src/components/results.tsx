@@ -20,13 +20,7 @@ import {
   PER_PERIOD,
   PERIOD_OPTIONS,
 } from "@/lib/format";
-import {
-  ACC_LEVY,
-  IETC,
-  SECONDARY_CODES,
-  STUDENT_LOAN,
-  TAX_YEAR,
-} from "@/lib/tax";
+import { secondaryRate } from "@/lib/tax";
 
 import { SegmentedControl } from "./segmented-control";
 
@@ -157,10 +151,12 @@ interface Line {
 function taxCreditNote(b: Breakdown, inputs: Inputs) {
   if (inputs.secondary) return "Not for a second job";
   if (b.taxCredit > 0) return "IETC";
-  return `Only from ${formatWholeMoney(IETC.from)} to ${formatWholeMoney(IETC.to)}`;
+  const { from, to } = inputs.taxYear.ietc;
+  return `Only from ${formatWholeMoney(from)} to ${formatWholeMoney(to)}`;
 }
 
 function lines(b: Breakdown, inputs: Inputs): Line[] {
+  const { accLevy, studentLoan } = inputs.taxYear;
   const out: Line[] = [
     { key: "gross", label: "Gross income", value: formatMoney(b.gross) },
   ];
@@ -168,7 +164,7 @@ function lines(b: Breakdown, inputs: Inputs): Line[] {
     key: "tax",
     label: "PAYE income tax",
     note: inputs.secondary
-      ? `${inputs.secondaryCode} ${formatPercent(SECONDARY_CODES[inputs.secondaryCode])}`
+      ? `${inputs.secondaryCode} ${formatPercent(secondaryRate(inputs.secondaryCode, inputs.taxYear))}`
       : undefined,
     value: formatDeduction(b.incomeTax),
     series: "paye",
@@ -178,7 +174,7 @@ function lines(b: Breakdown, inputs: Inputs): Line[] {
     out.push({
       key: "acc",
       label: "ACC earners’ levy",
-      note: formatPercent(ACC_LEVY.rate),
+      note: formatPercent(accLevy.rate),
       value: formatDeduction(b.acc),
       series: "acc",
       share: b.acc,
@@ -197,8 +193,8 @@ function lines(b: Breakdown, inputs: Inputs): Line[] {
       key: "student-loan",
       label: "Student loan",
       note: inputs.secondary
-        ? formatPercent(STUDENT_LOAN.rate)
-        : `${formatPercent(STUDENT_LOAN.rate)} over ${formatWholeMoney(STUDENT_LOAN.threshold)}`,
+        ? formatPercent(studentLoan.rate)
+        : `${formatPercent(studentLoan.rate)} over ${formatWholeMoney(studentLoan.threshold)}`,
       value: formatDeduction(b.studentLoan),
       series: "studentLoan",
       share: b.studentLoan,
@@ -339,10 +335,11 @@ export function Results({
         </>
       )}
       <p {...stylex.props(styles.footnote)}>
-        An estimate using {TAX_YEAR} rates from Inland Revenue: income tax, the
-        ACC earners’ levy (capped at {formatWholeMoney(ACC_LEVY.maxEarnings)})
-        and student loan repayments. Payroll rounds each pay, so yours can
-        differ by a few cents. Not financial advice.
+        An estimate using {inputs.taxYear.name} rates from Inland Revenue:
+        income tax, the ACC earners’ levy (capped at{" "}
+        {formatWholeMoney(inputs.taxYear.accLevy.maxEarnings)}) and student loan
+        repayments. Payroll rounds each pay, so yours can differ by a few cents.
+        Not financial advice.
       </p>
     </>
   );

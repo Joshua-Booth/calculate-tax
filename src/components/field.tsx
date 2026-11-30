@@ -15,8 +15,8 @@ import {
 } from "@/styles/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
+import type { TaxYear } from "@/lib/tax";
 import { formatWholeMoney } from "@/lib/format";
-import { IETC } from "@/lib/tax";
 
 import { Icon } from "./icons";
 
@@ -193,7 +193,14 @@ export function IncomeField({
   );
 }
 
-export function TaxCodeField({ code }: { code: string }) {
+export function TaxCodeField({
+  code,
+  taxYear,
+}: {
+  code: string;
+  taxYear: TaxYear;
+}) {
+  const { ietc } = taxYear;
   const labelId = useId();
   const helpId = useId();
   return (
@@ -228,8 +235,8 @@ export function TaxCodeField({ code }: { code: string }) {
           </li>
           <li>
             <strong>ME</strong> adds the independent earner tax credit, for
-            incomes from {formatWholeMoney(IETC.from)} to{" "}
-            {formatWholeMoney(IETC.to)}.
+            incomes from {formatWholeMoney(ietc.from)} to{" "}
+            {formatWholeMoney(ietc.to)}.
           </li>
           <li>
             <strong>SB, S, SH, ST</strong> and <strong>SA</strong> are for a

@@ -1,16 +1,40 @@
-// New Zealand take-home pay for the 2026–27 tax year (1 April 2026 to 31 March 2027).
-// Every figure comes from Inland Revenue:
-// - Income tax bands: ird.govt.nz/income-tax/income-tax-for-individuals/tax-codes-and-tax-rates-for-individuals/tax-rates-for-individuals
-// - ACC earners' levy: ird.govt.nz/income-tax/income-tax-for-individuals/acc-clients-and-carers/acc-earners-levy-rates
-// - Student loan: ird.govt.nz/student-loans/living-in-new-zealand-with-a-student-loan/repaying-my-student-loan-when-i-earn-salary-or-wages
-// - Independent earner tax credit: ird.govt.nz/income-tax/income-tax-for-individuals/individual-tax-credits/independent-earner-tax-credit-ietc
-// - Secondary tax codes: ird.govt.nz/income-tax/income-tax-for-individuals/tax-codes-and-tax-rates-for-individuals/tax-codes-for-individuals
-// It works on a year's income, so it is an estimate: payroll rounds each pay, which can move the total by a few cents.
+// The sums work on a year's income, so they're an estimate: payroll rounds each pay, which can move the total by a few cents.
 
-export const TAX_YEAR = "2026–27";
+export type SecondaryCode = "SB" | "S" | "SH" | "ST" | "SA";
 
-// Each band also names the secondary tax code for a second job when total income lands in it
-export const INCOME_TAX_BANDS = [
+export interface TaxYear {
+  /** As Inland Revenue writes it, like "2026–27" */
+  name: string;
+  /** The year's first day in New Zealand, 1 April, as YYYY-MM-DD */
+  starts: string;
+  /** Each band also names the secondary tax code for a second job when total income lands in it */
+  incomeTaxBands: readonly {
+    upTo: number;
+    rate: number;
+    secondaryCode: SecondaryCode;
+  }[];
+  accLevy: { rate: number; maxEarnings: number };
+  studentLoan: { rate: number; threshold: number };
+  ietc: {
+    amount: number;
+    from: number;
+    fullTo: number;
+    to: number;
+    abatement: number;
+  };
+  kiwiSaver: {
+    rates: readonly number[];
+    defaultRate: number;
+    /** When the default rate started, as people would say it */
+    defaultSince: string;
+    /** Needs a temporary rate reduction from Inland Revenue */
+    reducedRate: number;
+  };
+}
+
+// ird.govt.nz/income-tax/income-tax-for-individuals/tax-codes-and-tax-rates-for-individuals/tax-rates-for-individuals
+// Secondary codes: ird.govt.nz/income-tax/income-tax-for-individuals/tax-codes-and-tax-rates-for-individuals/tax-codes-for-individuals
+const BANDS_FROM_1_APRIL_2025 = [
   { upTo: 15_600, rate: 0.105, secondaryCode: "SB" },
   { upTo: 53_500, rate: 0.175, secondaryCode: "S" },
   { upTo: 78_100, rate: 0.3, secondaryCode: "SH" },
@@ -18,9 +42,12 @@ export const INCOME_TAX_BANDS = [
   { upTo: Infinity, rate: 0.39, secondaryCode: "SA" },
 ] as const;
 
-export const ACC_LEVY = { rate: 0.0175, maxEarnings: 156_641 } as const;
-export const STUDENT_LOAN = { rate: 0.12, threshold: 24_128 } as const;
-export const IETC = {
+// 2026–27: IR335 employer's guide, ird.govt.nz/-/media/project/ir/home/documents/forms-and-guides/ir300---ir399/ir335/ir335.pdf
+// From 2024–25 on, with no end year: legislation.govt.nz/secondary-legislation/pco-drafted/2023/295/en/latest/
+const STUDENT_LOAN_FROZEN = { rate: 0.12, threshold: 24_128 } as const;
+
+// ird.govt.nz/income-tax/income-tax-for-individuals/individual-tax-credits/independent-earner-tax-credit-ietc
+const IETC = {
   amount: 520,
   from: 24_000,
   fullTo: 66_000,
@@ -28,34 +55,94 @@ export const IETC = {
   abatement: 0.13,
 } as const;
 
-export type SecondaryCode = (typeof INCOME_TAX_BANDS)[number]["secondaryCode"];
+// ird.govt.nz/kiwisaver-changes
+const KIWISAVER_FROM_1_APRIL_2026 = {
+  rates: [0.03, 0.035, 0.04, 0.06, 0.08, 0.1],
+  defaultRate: 0.035,
+  defaultSince: "1 April 2026",
+  reducedRate: 0.03,
+} as const;
 
-/** Flat rate for each secondary tax code, from the band it belongs to. */
-export const SECONDARY_CODES = Object.fromEntries(
-  INCOME_TAX_BANDS.map((band) => [band.secondaryCode, band.rate])
-) as Record<SecondaryCode, number>;
+// ACC rates: ird.govt.nz/income-tax/income-tax-for-individuals/acc-clients-and-carers/acc-earners-levy-rates
+export const TAX_2026_27: TaxYear = {
+  name: "2026–27",
+  starts: "2026-04-01",
+  incomeTaxBands: BANDS_FROM_1_APRIL_2025,
+  accLevy: { rate: 0.0175, maxEarnings: 156_641 },
+  studentLoan: STUDENT_LOAN_FROZEN,
+  ietc: IETC,
+  kiwiSaver: KIWISAVER_FROM_1_APRIL_2026,
+};
 
-export const SECONDARY_CODE_OPTIONS = INCOME_TAX_BANDS.map(
-  ({ secondaryCode, upTo }, index) => {
-    const previous = INCOME_TAX_BANDS[index - 1];
+export const TAX_2027_28: TaxYear = {
+  name: "2027–28",
+  starts: "2027-04-01",
+  incomeTaxBands: BANDS_FROM_1_APRIL_2025,
+  accLevy: { rate: 0.0183, maxEarnings: 160_244 },
+  studentLoan: STUDENT_LOAN_FROZEN,
+  ietc: IETC,
+  kiwiSaver: KIWISAVER_FROM_1_APRIL_2026,
+};
+
+export const TAX_YEARS: readonly [TaxYear, ...TaxYear[]] = [
+  TAX_2026_27,
+  TAX_2027_28,
+];
+
+// en-CA writes dates as YYYY-MM-DD, which compare in order as strings
+const nzDay = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Pacific/Auckland",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/**
+ * The tax year a moment falls in, going by the date in New Zealand. Before the
+ * first year it gives the first, and after the last it gives the last.
+ * @param date - The moment to look up
+ * @returns The rates for that tax year
+ */
+export function taxYearOn(date: Date) {
+  const day = nzDay.format(date);
+  return TAX_YEARS.findLast((year) => year.starts <= day) ?? TAX_2026_27;
+}
+
+/**
+ * The flat rate a secondary tax code takes, from the band it belongs to.
+ * @param code - A secondary tax code, like SH
+ * @param year - The tax year's rates
+ * @returns The rate, like 0.3
+ */
+export function secondaryRate(code: SecondaryCode, year: TaxYear) {
+  const rates = Object.fromEntries(
+    year.incomeTaxBands.map((band) => [band.secondaryCode, band.rate])
+  ) as Record<SecondaryCode, number>;
+  return rates[code];
+}
+
+/**
+ * Each secondary tax code with the range of total income from all jobs it's for.
+ * @param year - The tax year's rates
+ * @returns One option per code, lowest band first
+ */
+export function secondaryCodeOptions(year: TaxYear) {
+  return year.incomeTaxBands.map(({ secondaryCode, upTo }, index) => {
+    const previous = year.incomeTaxBands[index - 1];
     return {
       code: secondaryCode,
       from: previous === undefined ? 0 : previous.upTo + 1,
       upTo,
     };
-  }
-);
-
-// 3.5% is the default from 1 April 2026; 3% needs a temporary rate reduction.
-export const KIWISAVER_RATES = [0.03, 0.035, 0.04, 0.06, 0.08, 0.1] as const;
-export const KIWISAVER_DEFAULT = 0.035;
-export const KIWISAVER_REDUCED = 0.03;
+  });
+}
 
 // Fortnight, not "biweekly": it is what NZ payroll and Inland Revenue call it
 export const PERIODS = ["hour", "week", "fortnight", "month", "year"] as const;
 export type Period = (typeof PERIODS)[number];
 
 export interface Inputs {
+  taxYear: TaxYear;
   income: number;
   period: Period;
   hoursPerWeek: number;
@@ -134,12 +221,13 @@ export function toAnnual(amount: number, period: Period, hoursPerWeek: number) {
 /**
  * Income tax on a year's income from a main job, band by band.
  * @param annual - Income for the year
+ * @param year - The tax year's rates
  * @returns Income tax for the year, before rounding
  */
-export function incomeTax(annual: number) {
+export function incomeTax(annual: number, year: TaxYear) {
   let tax = 0;
   let lower = 0;
-  for (const { upTo, rate } of INCOME_TAX_BANDS) {
+  for (const { upTo, rate } of year.incomeTaxBands) {
     if (annual <= lower) break;
     tax += (Math.min(annual, upTo) - lower) * rate;
     lower = upTo;
@@ -150,10 +238,12 @@ export function incomeTax(annual: number) {
 /**
  * The ACC earners' levy, which stops at the maximum liable earnings.
  * @param annual - Income for the year
+ * @param year - The tax year's rates
  * @returns The levy for the year, before rounding
  */
-export function accLevy(annual: number) {
-  return Math.min(annual, ACC_LEVY.maxEarnings) * ACC_LEVY.rate;
+export function accLevy(annual: number, year: TaxYear) {
+  const { rate, maxEarnings } = year.accLevy;
+  return Math.min(annual, maxEarnings) * rate;
 }
 
 /**
@@ -161,25 +251,31 @@ export function accLevy(annual: number) {
  * a secondary job has no threshold, so it repays 12% of every dollar.
  * @param annual - Income for the year from this job
  * @param secondary - Whether this is a second job
+ * @param year - The tax year's rates
  * @returns Repayments for the year, before rounding
  */
-export function studentLoanRepayment(annual: number, secondary: boolean) {
-  const liable = secondary
-    ? annual
-    : Math.max(0, annual - STUDENT_LOAN.threshold);
-  return liable * STUDENT_LOAN.rate;
+export function studentLoanRepayment(
+  annual: number,
+  secondary: boolean,
+  year: TaxYear
+) {
+  const { rate, threshold } = year.studentLoan;
+  const liable = secondary ? annual : Math.max(0, annual - threshold);
+  return liable * rate;
 }
 
 /**
  * The independent earner tax credit: $520 a year from $24,000 to $66,000,
  * then 13 cents less for each dollar over $66,000, and nothing over $70,000.
  * @param annual - Income for the year
+ * @param year - The tax year's rates
  * @returns The credit for the year
  */
-export function independentEarnerTaxCredit(annual: number) {
-  if (annual < IETC.from || annual > IETC.to) return 0;
-  if (annual <= IETC.fullTo) return IETC.amount;
-  return Math.max(0, IETC.amount - (annual - IETC.fullTo) * IETC.abatement);
+export function independentEarnerTaxCredit(annual: number, year: TaxYear) {
+  const { amount, from, fullTo, to, abatement } = year.ietc;
+  if (annual < from || annual > to) return 0;
+  if (annual <= fullTo) return amount;
+  return Math.max(0, amount - (annual - fullTo) * abatement);
 }
 
 /**
@@ -191,13 +287,16 @@ export function independentEarnerTaxCredit(annual: number) {
 export function taxCode(
   inputs: Pick<
     Inputs,
-    "secondary" | "secondaryCode" | "studentLoan" | "taxCredits"
+    "taxYear" | "secondary" | "secondaryCode" | "studentLoan" | "taxCredits"
   >,
   annual: number
 ) {
   let base: SecondaryCode | "M" | "ME" = "M";
   if (inputs.secondary) base = inputs.secondaryCode;
-  else if (inputs.taxCredits && independentEarnerTaxCredit(annual) > 0)
+  else if (
+    inputs.taxCredits &&
+    independentEarnerTaxCredit(annual, inputs.taxYear) > 0
+  )
     base = "ME";
   return inputs.studentLoan ? `${base} SL` : base;
 }
@@ -214,17 +313,17 @@ export function calculate(inputs: Inputs): Breakdown {
   );
   const tax = cents(
     inputs.secondary
-      ? gross * SECONDARY_CODES[inputs.secondaryCode]
-      : incomeTax(gross)
+      ? gross * secondaryRate(inputs.secondaryCode, inputs.taxYear)
+      : incomeTax(gross, inputs.taxYear)
   );
-  const acc = inputs.acc ? cents(accLevy(gross)) : 0;
+  const acc = inputs.acc ? cents(accLevy(gross, inputs.taxYear)) : 0;
   const kiwiSaver = inputs.kiwiSaver ? cents(gross * inputs.kiwiSaverRate) : 0;
   const studentLoan = inputs.studentLoan
-    ? cents(studentLoanRepayment(gross, inputs.secondary))
+    ? cents(studentLoanRepayment(gross, inputs.secondary, inputs.taxYear))
     : 0;
   const taxCredit =
     inputs.taxCredits && !inputs.secondary
-      ? cents(independentEarnerTaxCredit(gross))
+      ? cents(independentEarnerTaxCredit(gross, inputs.taxYear))
       : 0;
   return withTakeHome({
     gross,

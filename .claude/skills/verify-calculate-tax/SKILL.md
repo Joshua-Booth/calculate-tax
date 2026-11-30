@@ -76,7 +76,7 @@ Shipped journeys, one per feature in [`features/`](features/README.md):
 | ------------------- | -------------------------------------------------------------------------------------------- |
 | `take-home`         | $85,000 with KiwiSaver and a student loan takes home $55,305.36, every row, the announcement |
 | `pay-periods`       | Fortnightly and hourly income, and results per week, fortnight, month, hour and year         |
-| `tax-codes`         | M, M SL, ME SL, a second job's code from both jobs' pay, and the help popover                |
+| `tax-codes`         | M, M SL, ME SL, a second job's code from both jobs' pay and its year-end check, and the help popover                |
 | `advanced-settings` | KiwiSaver rate, hours a week with its error, Done, Escape and Close                          |
 | `layout-tabs`       | Desktop's two panes, and the Details/Results tabs, Calculate and arrow keys below 1200px     |
 
@@ -137,11 +137,13 @@ Stable handles. Use these rather than CSS classes or positions:
 | Tax code              | `getByTestId("tax-code")`; help: `getByRole("button", { name: "What does my tax code mean?" })`                                                                             |
 | Pay periods           | `getByRole("group", { name: "Income is per" })`, `getByRole("group", { name: "Show amounts per" })`, then `getByRole("radio", { name: "Week" })`                            |
 | Option tiles          | `getByRole("checkbox", { name: "KiwiSaver" })`, and `This is a second job`, `Student loan`, `Tax credits`. ACC has no tile: its row is always in the breakdown              |
+| Main job pay          | `getByRole("textbox", { name: "Main job pays about a year" })`, shown once `This is a second job` is on; `setMainJobPay(page, value)` fills it |
 | Buttons               | `Calculate` (below 1200px only), `Advanced settings` (`Settings` on phones, so match `/settings/i`)                                                                         |
 | Settings dialog       | `getByRole("dialog", { name: "Advanced settings" })`; `combobox` `KiwiSaver contribution`; `spinbutton` `Hours a week`; buttons `Done` and `Close` |
 | Tabs (below 1200px)   | `getByRole("tablist", { name: "Calculator" })` with `tab` `Details` and `Results`                                                                                           |
 | Results               | `getByTestId("take-home")`, `getByTestId("per-period")`, `getByTestId("breakdown")`, `getByRole("img", { name: /^Breakdown: / })`                                           |
 | Breakdown rows        | `[data-row="gross" \| "tax" \| "acc" \| "kiwisaver" \| "student-loan" \| "tax-credit" \| "take-home"] dd` (or `row(page, key)`)                                             |
+| Year-end check        | `getByTestId("year-end")`, with its `link` `tailored tax code`, once both jobs' pay is in |
 | Screen reader message | `[aria-live="polite"]`, which reads `Take-home pay $55,305.36 a year` half a second after typing stops                                                                      |
 
 To look around by hand, take the URL from `verify status` and open it in any browser, or in the Playwright MCP tools if the session has them. Hand exploring isn't proof. Turn what you find into a journey.

@@ -8,7 +8,7 @@ This folder is the maintained list of what a user can do in Calculate Tax and ho
 - Start an instance with `verify launch`. It builds `out/`, serves it on a free `127.0.0.1` port, and prints `verify: ready: <url>`.
 - `verify doctor` must print only ✓ lines: the process and port are this run's, the page and its assets load, and the build matches the current sources.
 - Journeys take `test` from `tests/e2e/helpers.ts`, which sets the browser clock to 1 October 2026, so every figure below is a 2026–27 one. The page picks its tax year by date, and 2027–28 starts on 1 April 2027.
-- There's no data to seed and no login. Every journey starts from `page.goto("/")`, where income is empty, income and results are per Year, ACC levy is on, the other four tiles are off, KiwiSaver is 3.5%, hours are 40 a week and the secondary code is S.
+- There's no data to seed and no login. Every journey starts from `page.goto("/")`, where income is empty, income and results are per Year, all four tiles are off, KiwiSaver is 3.5% and hours are 40 a week. The ACC levy is always taken.
 - Never drive an instance this run didn't launch. `verify drive` refuses one that fails doctor.
 
 ## Driving conventions
@@ -42,6 +42,6 @@ Keep implementation details out of the map. Name only user paths, stable handles
 
 - [Take-home pay](./take-home.md) covers entering income, the option tiles, the results breakdown, the screen reader message, and that nothing is sent or stored.
 - [Pay periods](./pay-periods.md) covers income per hour, week, fortnight, month or year, and showing results in another period.
-- [Tax codes](./tax-codes.md) covers M, ME, SL and the secondary codes, the second-job rules, and the help popover.
-- [Advanced settings](./advanced-settings.md) covers the KiwiSaver rate, hours a week with its error, the secondary code, and every way to close the dialog.
+- [Tax codes](./tax-codes.md) covers M, ME, SL, a second job's code from the pay from both jobs, the second-job rules, and the help popover.
+- [Advanced settings](./advanced-settings.md) covers the KiwiSaver rate, hours a week with its error, and every way to close the dialog.
 - [Layout and tabs](./layout-tabs.md) covers desktop's two panes and the Details/Results tabs, Calculate and arrow keys on smaller screens.

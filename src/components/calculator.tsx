@@ -24,7 +24,7 @@ import {
 } from "@/styles/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
-import type { Inputs, Period, SecondaryCode, TaxYear } from "@/lib/tax";
+import type { Inputs, Period, TaxYear } from "@/lib/tax";
 import {
   companion,
   formatAmountInput,
@@ -324,7 +324,7 @@ const ANNOUNCE_DELAY_MS = 500;
 
 const OPTIONS: { key: OptionKey; label: string; icon: IconName }[] = [
   { key: "kiwiSaver", label: "KiwiSaver", icon: "wallet" },
-  { key: "secondary", label: "Secondary income", icon: "travel-case" },
+  { key: "secondary", label: "This is a second job", icon: "travel-case" },
   { key: "studentLoan", label: "Student loan", icon: "education" },
   { key: "taxCredits", label: "Tax credits", icon: "currency-dollar" },
 ];
@@ -399,7 +399,7 @@ export default function Calculator({
   });
   const [kiwiSaverChoice, setKiwiSaverChoice] = useState<number | null>(null);
   const [hoursText, setHoursText] = useState(String(HOURS_PER_WEEK.fallback));
-  const [secondaryCode, setSecondaryCode] = useState<SecondaryCode>("S");
+  const [mainJobText, setMainJobText] = useState("");
   const [tab, setTab] = useState<Tab>("details");
   const [tabsStuck, setTabsStuck] = useState(false);
   const [announcement, setAnnouncement] = useState("");
@@ -421,7 +421,7 @@ export default function Calculator({
     period,
     hoursPerWeek,
     kiwiSaverRate,
-    secondaryCode,
+    mainJobIncome: parseAmount(mainJobText),
     ...options,
   };
   const annual = calculate(inputs);
@@ -475,10 +475,10 @@ export default function Calculator({
     document.getElementById(tabId(nextTab))?.focus();
   }
 
-  function formatIncome() {
-    if (incomeText === "") return;
-    const n = parseAmount(incomeText);
-    setIncomeText(n > 0 ? formatAmountInput(n) : "");
+  function formatAmountOnBlur(text: string, set: (text: string) => void) {
+    if (text === "") return;
+    const n = parseAmount(text);
+    set(n > 0 ? formatAmountInput(n) : "");
   }
 
   return (
@@ -513,9 +513,10 @@ export default function Calculator({
           </div>
           <div {...stylex.props(styles.fields)}>
             <IncomeField
+              label="Income"
               value={incomeText}
               onChange={setIncomeText}
-              onBlur={formatIncome}
+              onBlur={() => formatAmountOnBlur(incomeText, setIncomeText)}
             />
             <TaxCodeField code={code} taxYear={taxYear} />
           </div>
@@ -544,6 +545,18 @@ export default function Calculator({
               ))}
             </div>
           </fieldset>
+          {options.secondary && (
+            <div {...stylex.props(styles.fields)}>
+              <IncomeField
+                label="Main job pays about"
+                suffix="a year"
+                hint="Only picks your tax code. It isn't added to your take-home pay."
+                value={mainJobText}
+                onChange={setMainJobText}
+                onBlur={() => formatAmountOnBlur(mainJobText, setMainJobText)}
+              />
+            </div>
+          )}
           <div {...stylex.props(styles.actions)}>
             <Button
               icon="calculator"
@@ -630,8 +643,6 @@ export default function Calculator({
         onKiwiSaverRateChange={setKiwiSaverChoice}
         hoursText={hoursText}
         onHoursChange={setHoursText}
-        secondaryCode={secondaryCode}
-        onSecondaryCodeChange={setSecondaryCode}
       />
     </div>
   );

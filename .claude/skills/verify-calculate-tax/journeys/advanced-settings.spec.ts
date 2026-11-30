@@ -11,7 +11,7 @@ import {
 } from "../../../../tests/e2e/helpers";
 import { proof } from "./proof";
 
-test("advanced settings change KiwiSaver, hours and the secondary code", async ({
+test("advanced settings change KiwiSaver and the hours a week", async ({
   page,
 }) => {
   const dialog = page.getByRole("dialog", { name: "Advanced settings" });
@@ -32,9 +32,7 @@ test("advanced settings change KiwiSaver, hours and the secondary code", async (
     page.getByRole("combobox", { name: "KiwiSaver contribution" })
   ).toHaveValue("0.035");
   await expect(hours).toHaveValue("40");
-  await expect(
-    page.getByRole("combobox", { name: "Secondary tax code" })
-  ).toHaveValue("S");
+  await expect(page.getByRole("combobox")).toHaveCount(1);
   await proof(page, "open-defaults");
 
   // settings-hours: hours outside 1 to 168 explain themselves

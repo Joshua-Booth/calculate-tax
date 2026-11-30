@@ -120,20 +120,12 @@ export function companion(
  * @returns Text like "KiwiSaver 3.5% · 40 hours a week"
  */
 export function settingsSummary(
-  inputs: Pick<
-    Inputs,
-    | "hoursPerWeek"
-    | "kiwiSaver"
-    | "kiwiSaverRate"
-    | "secondary"
-    | "secondaryCode"
-  >
+  inputs: Pick<Inputs, "hoursPerWeek" | "kiwiSaver" | "kiwiSaverRate">
 ) {
   return [
     inputs.kiwiSaver
       ? `KiwiSaver ${formatPercent(inputs.kiwiSaverRate)}`
       : null,
-    inputs.secondary ? `Code ${inputs.secondaryCode}` : null,
     `${inputs.hoursPerWeek} hours a week`,
   ]
     .filter(Boolean)

@@ -102,7 +102,7 @@ describe("companion figure", () => {
     kiwiSaver: true,
     kiwiSaverRate: 0.035,
     secondary: false,
-    secondaryCode: "S",
+    mainJobIncome: 0,
     studentLoan: true,
     taxCredits: false,
   });
@@ -120,28 +120,20 @@ describe("companion figure", () => {
 });
 
 describe("settings summary", () => {
-  const settings: Pick<
-    Inputs,
-    | "hoursPerWeek"
-    | "kiwiSaver"
-    | "kiwiSaverRate"
-    | "secondary"
-    | "secondaryCode"
-  > = {
-    hoursPerWeek: 40,
-    kiwiSaver: false,
-    kiwiSaverRate: 0.035,
-    secondary: false,
-    secondaryCode: "SH",
-  };
+  const settings: Pick<Inputs, "hoursPerWeek" | "kiwiSaver" | "kiwiSaverRate"> =
+    {
+      hoursPerWeek: 40,
+      kiwiSaver: false,
+      kiwiSaverRate: 0.035,
+    };
 
   it("always shows the hours", () => {
     expect(settingsSummary(settings)).toBe("40 hours a week");
   });
 
-  it("adds KiwiSaver and the secondary code when they're on", () => {
-    expect(
-      settingsSummary({ ...settings, kiwiSaver: true, secondary: true })
-    ).toBe("KiwiSaver 3.5% · Code SH · 40 hours a week");
+  it("adds KiwiSaver when it's on", () => {
+    expect(settingsSummary({ ...settings, kiwiSaver: true })).toBe(
+      "KiwiSaver 3.5% · 40 hours a week"
+    );
   });
 });

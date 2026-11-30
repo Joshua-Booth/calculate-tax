@@ -69,7 +69,7 @@ Commits use Conventional Commits, checked by commitlint.
 | Student loan                  | 12% over $24,128 a year; 12% of all income from a second job                  |
 | KiwiSaver                     | 3.5% default from 1 April 2026; 3%, 4%, 6%, 8% or 10%                         |
 | Independent earner tax credit | $520 a year from $24,000 to $66,000, less 13c a dollar to $70,000             |
-| Secondary tax codes           | SB 10.5%, S 17.5%, SH 30%, ST 33%, SA 39%                                     |
+| Secondary tax codes           | SB 10.5%, S 17.5%, SH 30%, ST 33%, SA 39%, by total pay from every job        |
 
 Only the ACC levy changes between the two years. For a new tax year, add it to
 `TAX_YEARS` in `src/lib/tax.ts` with its IRD sources, and a test for its worked

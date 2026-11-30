@@ -2,17 +2,19 @@
 
 export type SecondaryCode = "SB" | "S" | "SH" | "ST" | "SA";
 
+interface IncomeTaxBand {
+  upTo: number;
+  rate: number;
+  secondaryCode: SecondaryCode;
+}
+
 export interface TaxYear {
   /** As Inland Revenue writes it, like "2026–27" */
   name: string;
   /** The year's first day in New Zealand, 1 April, as YYYY-MM-DD */
   starts: string;
   /** Each band also names the secondary tax code for a second job when total income lands in it */
-  incomeTaxBands: readonly {
-    upTo: number;
-    rate: number;
-    secondaryCode: SecondaryCode;
-  }[];
+  incomeTaxBands: readonly [IncomeTaxBand, ...IncomeTaxBand[]];
   accLevy: { rate: number; maxEarnings: number };
   studentLoan: { rate: number; threshold: number };
   ietc: {
@@ -123,19 +125,33 @@ export function secondaryRate(code: SecondaryCode, year: TaxYear) {
 }
 
 /**
- * Each secondary tax code with the range of total income from all jobs it's for.
+ * The secondary tax code for a second job: the one for the band that total pay
+ * from every job lands in. IRD: ird.govt.nz/income-tax/income-tax-for-individuals/tax-codes-and-tax-rates-for-individuals/tax-codes-for-individuals
+ * @param totalIncome - A year's pay from every job, main and second
  * @param year - The tax year's rates
- * @returns One option per code, lowest band first
+ * @returns A code such as SH
  */
-export function secondaryCodeOptions(year: TaxYear) {
-  return year.incomeTaxBands.map(({ secondaryCode, upTo }, index) => {
-    const previous = year.incomeTaxBands[index - 1];
-    return {
-      code: secondaryCode,
-      from: previous === undefined ? 0 : previous.upTo + 1,
-      upTo,
-    };
-  });
+export function secondaryCodeFor(totalIncome: number, year: TaxYear) {
+  let { secondaryCode } = year.incomeTaxBands[0];
+  let lower = 0;
+  for (const band of year.incomeTaxBands) {
+    if (totalIncome > lower) ({ secondaryCode } = band);
+    lower = band.upTo;
+  }
+  return secondaryCode;
+}
+
+/**
+ * The code a second job is taxed on, from its pay and the main job's.
+ * @param inputs - The main job's pay and the tax year
+ * @param annual - A year's pay from this second job
+ * @returns A code such as SH
+ */
+export function secondJobCode(
+  inputs: Pick<Inputs, "taxYear" | "mainJobIncome">,
+  annual: number
+) {
+  return secondaryCodeFor(annual + inputs.mainJobIncome, inputs.taxYear);
 }
 
 // Fortnight, not "biweekly": it is what NZ payroll and Inland Revenue call it
@@ -150,7 +166,8 @@ export interface Inputs {
   kiwiSaver: boolean;
   kiwiSaverRate: number;
   secondary: boolean;
-  secondaryCode: SecondaryCode;
+  /** A year's pay from the main job, which only picks a second job's code */
+  mainJobIncome: number;
   studentLoan: boolean;
   taxCredits: boolean;
 }
@@ -298,19 +315,19 @@ export function independentEarnerTaxCredit(annual: number, year: TaxYear) {
 
 /**
  * The tax code that matches the options picked.
- * @param inputs - Whether it's a second job, its code, and the student loan and tax credit options
+ * @param inputs - Whether it's a second job, the main job's pay, and the student loan and tax credit options
  * @param annual - Income for the year, which decides whether the tax credit applies
  * @returns A code such as M, ME, S or M SL
  */
 export function taxCode(
   inputs: Pick<
     Inputs,
-    "taxYear" | "secondary" | "secondaryCode" | "studentLoan" | "taxCredits"
+    "taxYear" | "secondary" | "mainJobIncome" | "studentLoan" | "taxCredits"
   >,
   annual: number
 ) {
   let base: SecondaryCode | "M" | "ME" = "M";
-  if (inputs.secondary) base = inputs.secondaryCode;
+  if (inputs.secondary) base = secondJobCode(inputs, annual);
   else if (
     inputs.taxCredits &&
     independentEarnerTaxCredit(annual, inputs.taxYear) > 0
@@ -331,7 +348,7 @@ export function calculate(inputs: Inputs): Breakdown {
   );
   const tax = cents(
     inputs.secondary
-      ? gross * secondaryRate(inputs.secondaryCode, inputs.taxYear)
+      ? gross * secondaryRate(secondJobCode(inputs, gross), inputs.taxYear)
       : incomeTax(gross, inputs.taxYear)
   );
   const acc = cents(accLevy(gross, inputs.secondary, inputs.taxYear));

@@ -1,6 +1,6 @@
 # Advanced settings
 
-A dialog where the user changes the KiwiSaver contribution rate, the hours they work a week, and the secondary tax code for a second job. Hours outside 1 to 168 show an error and fall back to 40 until fixed. Changes apply straight away and stay when the dialog closes, however it's closed. A summary next to the button shows the current KiwiSaver rate (when KiwiSaver is on), the secondary code (when Secondary income is on) and the hours.
+A dialog where the user changes the KiwiSaver contribution rate and the hours they work a week. Hours outside 1 to 168 show an error and fall back to 40 until fixed. Changes apply straight away and stay when the dialog closes, however it's closed. A summary next to the button shows the current KiwiSaver rate (when KiwiSaver is on) and the hours.
 
 ## Sub-features
 
@@ -23,7 +23,7 @@ Preconditions:
 - Run it with `verify drive advanced-settings` (projects `desktop,phone`).
 
 - **Set up.** Type 70000 and turn on KiwiSaver. `await setIncome(page, "70000")` and `await setTile(page, "KiwiSaver", true)`. The summary reads `KiwiSaver 3.5% · 40 hours a week`.
-- **Open.** Choose the settings button. `await openSettings(page)`. The dialog `Advanced settings` is open, `KiwiSaver contribution` has the value `0.035`, `Hours a week` has `40`, and `Secondary tax code` has `S`.
+- **Open.** Choose the settings button. `await openSettings(page)`. The dialog `Advanced settings` is open, `KiwiSaver contribution` has the value `0.035`, and `Hours a week` has `40`. It has no other select.
 - **Bad hours.** Enter 0 hours. `getByRole("spinbutton", { name: "Hours a week" }).fill("0")`. The field has `aria-invalid="true"` and the text `Enter between 1 and 168 hours. Until then it uses 40.` appears.
 - **Fix the hours.** Enter 38. `.fill("38")`. `aria-invalid` is `false` and the message goes away.
 - **Change KiwiSaver.** Choose 6%. `getByRole("combobox", { name: "KiwiSaver contribution" }).selectOption("0.06")`.
@@ -36,6 +36,6 @@ Preconditions:
 
 - The button's name is `Advanced settings` from 640px up and `Settings` below. `openSettings(page)` matches both with `/settings/i`.
 - `Done` still closes the dialog while the hours are invalid. The sums use 40 hours until the field is fixed, and the summary shows `40 hours a week`.
-- The summary only lists KiwiSaver when the KiwiSaver tile is on, and the code only when Secondary income is on. The hours are always there.
+- The summary only lists KiwiSaver when the KiwiSaver tile is on. The hours are always there.
 - Settings reset on reload, like everything else. A journey that reloads must set them again.
 - The option values are decimals (`0.06`), but their labels are percentages (`6%`, and `3.5% (default)`).

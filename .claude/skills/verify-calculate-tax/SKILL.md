@@ -76,7 +76,7 @@ Shipped journeys, one per feature in [`features/`](features/README.md):
 | ------------------- | -------------------------------------------------------------------------------------------- |
 | `take-home`         | $85,000 with KiwiSaver and a student loan takes home $55,305.36, every row, the announcement |
 | `pay-periods`       | Fortnightly and hourly income, and results per week, fortnight, month, hour and year         |
-| `tax-codes`         | M, M SL, ME SL, the secondary codes from settings, and the help popover                      |
+| `tax-codes`         | M, M SL, ME SL, a second job's code from both jobs' pay, and the help popover                |
 | `advanced-settings` | KiwiSaver rate, hours a week with its error, Done, Escape and Close                          |
 | `layout-tabs`       | Desktop's two panes, and the Details/Results tabs, Calculate and arrow keys below 1200px     |
 
@@ -136,9 +136,9 @@ Stable handles. Use these rather than CSS classes or positions:
 | Income                | `getByRole("textbox", { name: "Income" })`                                                                                                                                  |
 | Tax code              | `getByTestId("tax-code")`; help: `getByRole("button", { name: "What does my tax code mean?" })`                                                                             |
 | Pay periods           | `getByRole("group", { name: "Income is per" })`, `getByRole("group", { name: "Show amounts per" })`, then `getByRole("radio", { name: "Week" })`                            |
-| Option tiles          | `getByRole("checkbox", { name: "KiwiSaver" })`, and `Secondary income`, `Student loan`, `Tax credits`. ACC has no tile: its row is always in the breakdown              |
+| Option tiles          | `getByRole("checkbox", { name: "KiwiSaver" })`, and `This is a second job`, `Student loan`, `Tax credits`. ACC has no tile: its row is always in the breakdown              |
 | Buttons               | `Calculate` (below 1200px only), `Advanced settings` (`Settings` on phones, so match `/settings/i`)                                                                         |
-| Settings dialog       | `getByRole("dialog", { name: "Advanced settings" })`; `combobox` `KiwiSaver contribution` and `Secondary tax code`; `spinbutton` `Hours a week`; buttons `Done` and `Close` |
+| Settings dialog       | `getByRole("dialog", { name: "Advanced settings" })`; `combobox` `KiwiSaver contribution`; `spinbutton` `Hours a week`; buttons `Done` and `Close` |
 | Tabs (below 1200px)   | `getByRole("tablist", { name: "Calculator" })` with `tab` `Details` and `Results`                                                                                           |
 | Results               | `getByTestId("take-home")`, `getByTestId("per-period")`, `getByTestId("breakdown")`, `getByRole("img", { name: /^Breakdown: / })`                                           |
 | Breakdown rows        | `[data-row="gross" \| "tax" \| "acc" \| "kiwisaver" \| "student-loan" \| "tax-credit" \| "take-home"] dd` (or `row(page, key)`)                                             |

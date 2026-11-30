@@ -8,7 +8,7 @@ import {
   incomeTax,
   independentEarnerTaxCredit,
   perPeriod,
-  secondaryCodeOptions,
+  secondaryCodeFor,
   secondaryRate,
   studentLoanRepayment,
   TAX_2026_27,
@@ -30,7 +30,7 @@ const base: Inputs = {
   kiwiSaver: true,
   kiwiSaverRate: 0.035,
   secondary: false,
-  secondaryCode: "S",
+  mainJobIncome: 0,
   studentLoan: true,
   taxCredits: false,
 };
@@ -141,9 +141,9 @@ describe("tax code", () => {
       taxCode({ ...base, studentLoan: false, taxCredits: true }, 90_000)
     ).toBe("M");
   });
-  it("uses the secondary code for a second job", () => {
+  it("works out a second job's code from the pay from both jobs", () => {
     expect(
-      taxCode({ ...base, secondary: true, secondaryCode: "SH" }, 30_000)
+      taxCode({ ...base, secondary: true, mainJobIncome: 60_000 }, 15_000)
     ).toBe("SH SL");
   });
 });
@@ -155,15 +155,21 @@ describe("secondary codes", () => {
     expect(secondaryRate("SA", Y2027)).toBeCloseTo(0.39, 10);
   });
 
-  it("cover every band in each year", () => {
+  it("follow the band that total pay from every job lands in", () => {
+    const edges = [
+      [0, "SB"],
+      [15_600, "SB"],
+      [15_601, "S"],
+      [53_500, "S"],
+      [53_501, "SH"],
+      [78_100, "SH"],
+      [78_101, "ST"],
+      [180_000, "ST"],
+      [180_001, "SA"],
+    ] as const;
     for (const year of TAX_YEARS)
-      expect(secondaryCodeOptions(year).map((o) => o.code)).toEqual([
-        "SB",
-        "S",
-        "SH",
-        "ST",
-        "SA",
-      ]);
+      for (const [total, code] of edges)
+        expect(secondaryCodeFor(total, year)).toBe(code);
   });
 });
 
@@ -186,6 +192,24 @@ describe("calculate", () => {
       takeHome: 55_237.36,
     });
   });
+  it("matches the second job example in the design", () => {
+    const second = {
+      ...base,
+      income: 15_000,
+      secondary: true,
+      mainJobIncome: 60_000,
+    };
+    expect(taxCode(second, 15_000)).toBe("SH SL");
+    expect(calculate(second)).toEqual({
+      gross: 15_000,
+      incomeTax: 4_500,
+      acc: 262.5,
+      kiwiSaver: 525,
+      studentLoan: 1_800,
+      taxCredit: 0,
+      takeHome: 7_912.5,
+    });
+  });
   it("turns hourly pay into a year", () => {
     expect(toAnnual(40, "hour", 40)).toBe(83_200);
     expect(calculate({ ...base, income: 40, period: "hour" }).gross).toBe(
@@ -197,7 +221,6 @@ describe("calculate", () => {
       ...base,
       income: 20_000,
       secondary: true,
-      secondaryCode: "S",
       studentLoan: false,
       kiwiSaver: false,
       taxCredits: true,
@@ -248,5 +271,68 @@ describe("per period", () => {
       taxCredit: 0,
       takeHome: 2_127.13,
     });
+  });
+});
+
+// Rows from Inland Revenue's PAYE deduction tables for 1 April 2026 to 31 March 2027.
+// Their PAYE includes the ACC levy, and payroll rounds each pay, so a row can be a
+// cent off the year's sums worked out per period.
+// IR340: ird.govt.nz/-/media/project/ir/home/documents/forms-and-guides/ir300---ir399/ir340/ir340-apr-2026.pdf
+// IR341: ird.govt.nz/-/media/project/ir/home/documents/forms-and-guides/ir300---ir399/ir341/ir341-apr-2026.pdf
+const centsOff = (actual: number, expected: number) =>
+  Math.round(Math.abs(actual - expected) * 100);
+
+describe("Inland Revenue's PAYE tables", () => {
+  it("match the weekly M code rows in IR340", () => {
+    const rows = [
+      // Weekly pay, PAYE on M, student loan on M SL, and the IR340 page
+      [300, 36.75, 0, 13],
+      [1_000, 171.5, 64.32, 30],
+      [1_200, 231.39, 88.32, 35],
+      [2_000, 500.33, 184.32, 55],
+      [3_000, 847.83, 304.32, 80],
+    ] as const;
+    for (const [pay, paye, studentLoan] of rows) {
+      const week = perPeriod(
+        calculate({ ...base, income: pay, period: "week", kiwiSaver: false }),
+        "week",
+        40
+      );
+      expect(centsOff(week.incomeTax + week.acc, paye)).toBeLessThanOrEqual(1);
+      expect(centsOff(week.studentLoan, studentLoan)).toBe(0);
+    }
+  });
+
+  it("match the monthly secondary row for $1,250 in IR341 at every band edge", () => {
+    // IR341 page 293: PAYE on $1,250 a month for each code, and 12% student loan
+    const paye = { SB: 153.12, S: 240.62, SH: 396.87, ST: 434.37, SA: 509.37 };
+    const secondJob = 15_000;
+    const edges = [
+      [15_600 - secondJob, "SB"],
+      [15_601 - secondJob, "S"],
+      [53_500 - secondJob, "S"],
+      [53_501 - secondJob, "SH"],
+      [78_100 - secondJob, "SH"],
+      [78_101 - secondJob, "ST"],
+      [180_000 - secondJob, "ST"],
+      [180_001 - secondJob, "SA"],
+    ] as const;
+    for (const [mainJobIncome, code] of edges) {
+      const inputs: Inputs = {
+        ...base,
+        income: secondJob / 12,
+        period: "month",
+        secondary: true,
+        mainJobIncome,
+        kiwiSaver: false,
+      };
+      const annual = calculate(inputs);
+      const month = perPeriod(annual, "month", 40);
+      expect(taxCode(inputs, annual.gross)).toBe(`${code} SL`);
+      expect(
+        centsOff(month.incomeTax + month.acc, paye[code])
+      ).toBeLessThanOrEqual(1);
+      expect(centsOff(month.studentLoan, 150)).toBe(0);
+    }
   });
 });

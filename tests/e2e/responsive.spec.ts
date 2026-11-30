@@ -11,7 +11,9 @@ import {
   expect,
   openSettings,
   setIncome,
+  setMainJobPay,
   setTile,
+  showDetails,
   showResults,
   test,
 } from "./helpers";
@@ -166,6 +168,19 @@ test.describe("every screen width", () => {
           fullPage: true,
         });
       }
+
+      await showDetails(page);
+      await setTile(page, "This is a second job", true);
+      await setMainJobPay(page, "1234567.89");
+      expect(await page.evaluate(audit)).toEqual([]);
+      if (!desktop) {
+        await showResults(page);
+        expect(await page.evaluate(audit)).toEqual([]);
+      }
+      await page.screenshot({
+        path: testInfo.outputPath(`${width}-second-job.png`),
+        fullPage: true,
+      });
     });
   }
 });

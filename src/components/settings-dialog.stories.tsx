@@ -37,8 +37,6 @@ const meta = preview.meta({
     onKiwiSaverRateChange: fn(),
     hoursText: "40",
     onHoursChange: fn(),
-    secondaryCode: "S" as const,
-    onSecondaryCodeChange: fn(),
   },
   render: (args) => <WithOpenButton {...args} />,
 });

@@ -33,7 +33,7 @@ function resultsFor(overrides: Partial<Inputs>, shown: Period = "year") {
     period: "year",
     hoursPerWeek: 40,
     kiwiSaverRate: TAX_2026_27.kiwiSaver.defaultRate,
-    secondaryCode: "S",
+    mainJobIncome: 0,
     kiwiSaver: true,
     secondary: false,
     studentLoan: true,
@@ -102,7 +102,19 @@ export const OverTheAccCap = meta.story({
 });
 
 export const SecondJob = meta.story({
-  args: resultsFor({ income: 30_000, secondary: true, secondaryCode: "SB" }),
+  parameters: figma("6281:222"),
+  args: resultsFor({ income: 15_000, secondary: true, mainJobIncome: 60_000 }),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByTestId("take-home")).toHaveTextContent(
+      "$7,912.50"
+    );
+    await expect(
+      canvas.getByText("PAYE income tax").closest("[data-row]")
+    ).toHaveTextContent("SH 30%");
+    await expect(
+      canvas.getByText("Student loan").closest("[data-row]")
+    ).toHaveTextContent("12% of every dollar");
+  },
 });
 
 export const NoIncome = meta.story({

@@ -125,7 +125,7 @@ test("what the user does and sees", async ({ page }) => {
 A shipped journey imports the same files from `../../../../tests/e2e/helpers` and `./proof`.
 
 - Take `test` and `expect` from `tests/e2e/helpers.ts`, not from `@playwright/test`. Its `test` sets the browser clock to 1 October 2026, because the page picks its tax year by date and the pinned figures are 2026–27 ones. To see another year, call `page.clock.setFixedTime()` and reload, as the e2e "tax years" tests do.
-- `tests/e2e/helpers.ts` also holds the user actions the e2e suite uses: `setIncome`, `setTile`, `pickPeriod`, `showResults`, `showDetails`, `openSettings`, `closeSettings`, `row` and `isDesktop`. They work on every layout. For example, `showResults` presses Calculate below 1200px and just checks the pane on desktop. Use them, so a journey follows the app when the e2e suite does.
+- `tests/e2e/helpers.ts` also holds the user actions the e2e suite uses: `setIncome`, `setMainJobPay`, `setTile`, `pickPeriod`, `showResults`, `showDetails`, `openSettings`, `closeSettings`, `row` and `isDesktop`. They work on every layout. For example, `showResults` presses Calculate below 1200px and just checks the pane on desktop. Use them, so a journey follows the app when the e2e suite does.
 - `proof(page, step, read)` saves `NN-step.png` (full page, transitions finished), `NN-step.aria.yml` (the accessibility tree) and a line in `steps.jsonl` with the URL, viewport and the text of each locator in `read`. Call it straight after the `expect` that proves the step.
 - Money uses a real minus sign (`−$7,304.64`, U+2212), not a hyphen.
 

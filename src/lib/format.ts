@@ -116,7 +116,7 @@ export function companion(
 
 /**
  * The advanced settings in play, shown beside the button that changes them.
- * @param inputs - The KiwiSaver, secondary code and hours settings
+ * @param inputs - The KiwiSaver and hours settings
  * @returns Text like "KiwiSaver 3.5% · 40 hours a week"
  */
 export function settingsSummary(

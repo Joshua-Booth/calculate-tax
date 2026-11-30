@@ -46,6 +46,28 @@ export const DesktopWorkedExample = meta.story({
   },
 });
 
+export const DesktopSecondJob = meta.story({
+  parameters: figma("6281:222"),
+  globals: { viewport: { value: "desktop" } },
+  play: async ({ canvas }) => {
+    await userEvent.type(
+      canvas.getByRole("textbox", { name: "Income" }),
+      "15000"
+    );
+    await userEvent.click(canvas.getByText("This is a second job"));
+    await userEvent.type(
+      canvas.getByRole("textbox", { name: "Main job pays about a year" }),
+      "60000"
+    );
+    await userEvent.click(canvas.getByText("KiwiSaver"));
+    await userEvent.click(canvas.getByText("Student loan"));
+    await expect(canvas.getByTestId("tax-code")).toHaveTextContent("SH SL");
+    await expect(canvas.getByTestId("take-home")).toHaveTextContent(
+      "$7,912.50"
+    );
+  },
+});
+
 // Between phone and desktop: one centred card, with the phone's tabs
 export const Tablet = meta.story({
   parameters: figma("6245:663"),

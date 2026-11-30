@@ -227,6 +227,7 @@ test.describe("tax codes", () => {
     const mainJob = page.getByRole("textbox", { name: "Main job pays about" });
     await expect(mainJob).toHaveCount(0);
     await setTile(page, "This is a second job", true);
+    await expect(mainJob).toHaveAccessibleName("Main job pays about a year");
     await expect(mainJob).toHaveAccessibleDescription(
       "Only picks your tax code. It isn't added to your take-home pay."
     );

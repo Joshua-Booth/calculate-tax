@@ -4,7 +4,7 @@ A dialog where the user changes the KiwiSaver contribution rate and the hours th
 
 ## Sub-features
 
-- `settings-open` opens a modal dialog showing the current values: KiwiSaver 3.5% (default), 40 hours, code S.
+- `settings-open` opens a modal dialog showing the current values: KiwiSaver 3.5% (default) and 40 hours.
 - `settings-hours` rejects hours outside 1 to 168 with a message, and accepts them again once fixed.
 - `settings-kiwisaver` changes the KiwiSaver rate in the summary and the breakdown.
 - `settings-close` closes with `Done`, `Close` or Escape, and keeps the changes every time.

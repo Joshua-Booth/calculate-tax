@@ -181,10 +181,12 @@ export function IncomeField({
   onBlur: () => void;
 }) {
   const id = useId();
+  const labelId = useId();
+  const suffixId = useId();
   const hintId = useId();
   return (
     <div {...stylex.props(styles.field)}>
-      <label htmlFor={id} {...stylex.props(styles.label)}>
+      <label id={labelId} htmlFor={id} {...stylex.props(styles.label)}>
         {label}
       </label>
       <div {...stylex.props(styles.box)}>
@@ -203,10 +205,15 @@ export function IncomeField({
             onChange(e.target.value.replaceAll(/[^\d.,]/g, ""));
           }}
           onBlur={onBlur}
+          aria-labelledby={
+            suffix === undefined ? undefined : `${labelId} ${suffixId}`
+          }
           aria-describedby={hint === undefined ? undefined : hintId}
         />
         {suffix !== undefined && (
-          <span {...stylex.props(styles.suffix)}>{suffix}</span>
+          <span id={suffixId} {...stylex.props(styles.suffix)}>
+            {suffix}
+          </span>
         )}
       </div>
       {hint !== undefined && (

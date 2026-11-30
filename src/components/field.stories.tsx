@@ -49,7 +49,7 @@ export const MainJobPay = meta.story({
   },
   play: async ({ canvas }) => {
     await expect(
-      canvas.getByRole("textbox", { name: "Main job pays about" })
+      canvas.getByRole("textbox", { name: "Main job pays about a year" })
     ).toHaveAccessibleDescription(
       "Only picks your tax code. It isn't added to your take-home pay."
     );

@@ -291,6 +291,7 @@ describe("Inland Revenue's PAYE tables", () => {
       [1_200, 231.39, 88.32, 35],
       [2_000, 500.33, 184.32, 55],
       [3_000, 847.83, 304.32, 80],
+      [3_500, 1_015.36, 364.32, 93],
     ] as const;
     for (const [pay, paye, studentLoan] of rows) {
       const week = perPeriod(

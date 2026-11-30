@@ -122,7 +122,7 @@ export const SecondJob = meta.story({
       "All of this job’s pay is in the 30% band, which SH takes."
     );
     await expect(yearEnd).toHaveTextContent(
-      "This counts income tax only and assumes your main job’s code is M."
+      "This counts income tax only, not tax credits, and assumes your main job’s code is M."
     );
   },
 });

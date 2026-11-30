@@ -143,7 +143,7 @@ Stable handles. Use these rather than CSS classes or positions:
 | Tabs (below 1200px)   | `getByRole("tablist", { name: "Calculator" })` with `tab` `Details` and `Results`                                                                                           |
 | Results               | `getByTestId("take-home")`, `getByTestId("per-period")`, `getByTestId("breakdown")`, `getByRole("img", { name: /^Breakdown: / })`                                           |
 | Breakdown rows        | `[data-row="gross" \| "tax" \| "acc" \| "kiwisaver" \| "student-loan" \| "tax-credit" \| "take-home"] dd` (or `row(page, key)`)                                             |
-| Year-end check        | `getByTestId("year-end")`, with its `link` `tailored tax code`, once both jobs' pay is in |
+| Year-end check        | `getByTestId("year-end")` once both jobs' pay is in; its `link` `tailored tax code` shows when $1 or more comes back |
 | Screen reader message | `[aria-live="polite"]`, which reads `Take-home pay $55,305.36 a year` half a second after typing stops                                                                      |
 
 To look around by hand, take the URL from `verify status` and open it in any browser, or in the Playwright MCP tools if the session has them. Hand exploring isn't proof. Turn what you find into a journey.

@@ -371,7 +371,7 @@ The payslip itself.
 - **Bar:** a 16px pill split into series segments with 2px gaps, each as wide as its share and at least 2px wide. It has a text alternative listing each share.
 - **Rows:** the label on the left with a 10px series swatch, an optional Slate note (the rate, or "12% over $24,128") pushed right, and the value on the right in bold tabular figures. 12px above and below, with a Hairline between rows.
 - **Total:** "Take-home pay" in bold with its value in Dusk Lilac, and no rule under it.
-- **Year-end check (second job):** under the rows once the main job's pay is in. A white box with a Hairline border and 12px radius, 16px inside: a bold Ink line ("About right at the end of the tax year", or "You may get about $438 back") over Small Slate text, with a bold underlined Dusk Lilac link to Inland Revenue's tailored tax codes. A last line says it counts income tax only and assumes the main job's code is M. White rather than the lilac tint, as Dusk Lilac on the tint is 4.4:1.
+- **Year-end check (second job):** under the rows once the main job's pay is in. A white box with a Hairline border and 12px radius, 16px inside: a bold Ink line ("About right at the end of the tax year", or "You may get about $438 back") over Small Slate text, with a bold underlined Dusk Lilac link to Inland Revenue's tailored tax codes. A last line says it counts income tax only, not tax credits, and assumes the main job's code is M. White rather than the lilac tint, as Dusk Lilac on the tint is 4.4:1.
 - **Footnote:** Small Slate text under the rows that says what the estimate covers and that it isn't financial advice.
 
 ## Do's and Don'ts

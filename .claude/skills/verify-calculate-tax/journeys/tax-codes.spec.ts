@@ -46,7 +46,7 @@ test("the tax code follows the options, and the help explains it", async ({
     "You may get about $4,188 back"
   );
   await expect(page.getByTestId("year-end")).toContainText(
-    "This counts income tax only and assumes your main job’s code is M."
+    "This counts income tax only, not tax credits, and assumes your main job’s code is M."
   );
   await proof(page, "secondary-sh-results", {
     tax: row(page, "tax"),

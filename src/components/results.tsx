@@ -322,7 +322,10 @@ function YearEnd({
           </p>
         </>
       )}
-      <p>This counts income tax only and assumes your main job’s code is M.</p>
+      <p>
+        This counts income tax only, not tax credits, and assumes your main
+        job’s code is M.
+      </p>
     </div>
   );
 }

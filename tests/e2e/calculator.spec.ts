@@ -257,7 +257,7 @@ test.describe("tax codes", () => {
     await showResults(page);
     await expect(yearEnd).toContainText("You may get about $438 back");
     await expect(yearEnd).toContainText(
-      "This counts income tax only and assumes your main job’s code is M."
+      "This counts income tax only, not tax credits, and assumes your main job’s code is M."
     );
     await expect(
       yearEnd.getByRole("link", { name: "tailored tax code" })

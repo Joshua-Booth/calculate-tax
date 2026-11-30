@@ -1,5 +1,5 @@
 // A sweep of screen widths from a small phone to a large desktop, with both sides of
-// every breakpoint (360, 380, 540, 640 and 1200). At each width the page is filled with
+// every breakpoint (350, 380, 540, 640 and 1200). At each width the page is filled with
 // the longest content it can show, then checked for sideways scrolling, anything off
 // screen, clipped text, overlapping rows, small tap targets and the right layout.
 // Runs in desktop Chrome and Firefox; the phone projects check their own screens in

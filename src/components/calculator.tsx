@@ -51,7 +51,7 @@ import { SettingsDialog } from "./settings-dialog";
 // phone (under 640px): full-bleed white, Details and Results as tabs
 // tablet (640 to 1199px): a centred card on the 2020 background art, still with tabs
 // desktop (1200px and up): the card splits into Details and Results side by side
-// Desktop starts at 1200px because below that the Details pane is too narrow for five tiles.
+// Desktop starts at 1200px because below that the Details pane is too narrow for four tiles.
 const styles = stylex.create({
   page: {
     display: "flex",

@@ -62,14 +62,14 @@ Commits use Conventional Commits, checked by commitlint.
 
 ## Rates (2026–27 and 2027–28)
 
-| Rule                          | Value                                                                         |
-| ----------------------------- | ----------------------------------------------------------------------------- |
-| Income tax                    | 10.5% to $15,600, 17.5% to $53,500, 30% to $78,100, 33% to $180,000, 39% over |
-| ACC earners' levy             | 1.75% up to $156,641 in 2026–27; 1.83% up to $160,244 in 2027–28              |
-| Student loan                  | 12% over $24,128 a year; 12% of all income from a second job                  |
-| KiwiSaver                     | 3.5% default from 1 April 2026; 3%, 4%, 6%, 8% or 10%                         |
-| Independent earner tax credit | $520 a year from $24,000 to $66,000, less 13c a dollar to $70,000             |
-| Secondary tax codes           | SB 10.5%, S 17.5%, SH 30%, ST 33%, SA 39%, by total pay from every job        |
+| Rule                          | Value                                                                              |
+| ----------------------------- | ---------------------------------------------------------------------------------- |
+| Income tax                    | 10.5% to $15,600, 17.5% to $53,500, 30% to $78,100, 33% to $180,000, 39% over      |
+| ACC earners' levy             | 1.75% to $156,641 in 2026–27, 1.83% to $160,244 in 2027–28; no cap on a second job |
+| Student loan                  | 12% over $24,128 a year; 12% of all income from a second job                       |
+| KiwiSaver                     | 3.5% default from 1 April 2026; 3%, 4%, 6%, 8% or 10%                              |
+| Independent earner tax credit | $520 a year from $24,000 to $66,000, less 13c a dollar to $70,000                  |
+| Secondary tax codes           | SB 10.5%, S 17.5%, SH 30%, ST 33%, SA 39%, by total pay from every job             |
 
 Only the ACC levy changes between the two years. For a new tax year, add it to
 `TAX_YEARS` in `src/lib/tax.ts` with its IRD sources, and a test for its worked

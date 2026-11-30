@@ -448,16 +448,12 @@
         "value": "min-width: 1360px"
       },
       {
-        "name": "fiveTiles",
+        "name": "tilesInOneRow",
         "value": "min-width: 540px"
       },
       {
         "name": "under380",
         "value": "max-width: 379px"
-      },
-      {
-        "name": "under360",
-        "value": "max-width: 359px"
       },
       {
         "name": "under350",
@@ -533,7 +529,7 @@
   ],
   "narrative": {
     "northStar": "The Friendly Payslip",
-    "overview": "Tax made calm and readable. One soft white card holds the whole job: the details you give on one side, and on the other a big plain take-home figure with every deduction listed under it, line by line, like a payslip you can actually read. The card floats on a pale lilac-to-sky haze, the background art from the 2020 design. That haze is the only atmosphere in the system. Inside the card everything is white, lilac and near-black.\n\nIt should feel calm, friendly and a little playful. Corners are generous, the palette is soft, and Lato carries all the type: Heavy for the title and field labels, Black for the one number that matters. Controls are tactile. Option tiles sit slightly raised and fill with Dusk Lilac and a lilac glow when they're on, so what you've ticked shows at a glance. Density is low: each screen asks for a handful of things and gives one answer.\n\nThe design began in March 2020 as a single mobile screen for Instagram, and the phone layout still follows it, with Details and Results as two tabs and the tiles three over two. Tablet and desktop extend that screen rather than replace it.",
+    "overview": "Tax made calm and readable. One soft white card holds the whole job: the details you give on one side, and on the other a big plain take-home figure with every deduction listed under it, line by line, like a payslip you can actually read. The card floats on a pale lilac-to-sky haze, the background art from the 2020 design. That haze is the only atmosphere in the system. Inside the card everything is white, lilac and near-black.\n\nIt should feel calm, friendly and a little playful. Corners are generous, the palette is soft, and Lato carries all the type: Heavy for the title and field labels, Black for the one number that matters. Controls are tactile. Option tiles sit slightly raised and fill with Dusk Lilac and a lilac glow when they're on, so what you've ticked shows at a glance. Density is low: each screen asks for a handful of things and gives one answer.\n\nThe design began in March 2020 as a single mobile screen for Instagram, and the phone layout still follows it, with Details and Results as two tabs. Its tiles ran three over two until the ACC tile went, as every employee pays the levy, and the four that are left run two over two. Tablet and desktop extend that screen rather than replace it.",
     "keyCharacteristics": [
       "One white card on a lilac-to-sky haze. On desktop it splits into Details and a lavender-washed Results pane.",
       "One accent, Dusk Lilac, for every action, selection, label and the take-home total.",
@@ -590,7 +586,7 @@
       "Do make new controls soft and pressable: 12px to 16px radius, white at rest, Dusk Lilac and the accent glow when on, and a visible 2px Dusk Lilac focus outline.",
       "Do give any new deduction its own series colour, used in both the bar and its row's swatch.",
       "Do check new UI at every width from 320px to 1920px with mise run test:e2e, and shrink type or padding a step on small phones before dropping content.",
-      "Do keep the phone layout true to the 2020 screen: Details and Results as tabs, tiles three over two.",
+      "Do keep the phone layout true to the 2020 screen: Details and Results as tabs, tiles two over two.",
       "Do keep transitions at 120ms on colour, background and shadow, and drop them to 0s under prefers-reduced-motion."
     ],
     "donts": [

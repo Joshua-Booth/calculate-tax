@@ -340,9 +340,9 @@ export function Results({
       <p {...stylex.props(styles.footnote)}>
         An estimate using {inputs.taxYear.name} rates from Inland Revenue:
         income tax, the ACC earners’ levy (capped at{" "}
-        {formatWholeMoney(inputs.taxYear.accLevy.maxEarnings)}) and student loan
-        repayments. Payroll rounds each pay, so yours can differ by a few cents.
-        Not financial advice.
+        {formatWholeMoney(inputs.taxYear.accLevy.maxEarnings)} for a main job)
+        and student loan repayments. Payroll rounds each pay, so yours can
+        differ by a few cents. Not financial advice.
       </p>
     </>
   );

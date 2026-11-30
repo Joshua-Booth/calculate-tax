@@ -41,6 +41,10 @@ test("the tax code follows the options, and the help explains it", async ({
     page.locator('[data-row="tax-credit"]').getByText("Not for a second job")
   ).toBeVisible();
   await expect(row(page, "tax-credit")).toHaveText("$0.00");
+  // codes-year-end: SH takes more than the bands on the part of the pay in 17.5%
+  await expect(page.getByTestId("year-end")).toContainText(
+    "You may get about $4,188 back"
+  );
   await proof(page, "secondary-sh-results", {
     tax: row(page, "tax"),
     credit: row(page, "tax-credit"),

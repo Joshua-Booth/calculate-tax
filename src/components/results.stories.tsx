@@ -2,7 +2,7 @@ import { figma } from "@/storybook/figma";
 import preview from "@/storybook/preview";
 import { space } from "@/styles/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { expect, fn } from "storybook/test";
+import { expect, fn, within } from "storybook/test";
 
 import type { Inputs, Period } from "@/lib/tax";
 import { companion } from "@/lib/format";
@@ -114,6 +114,21 @@ export const SecondJob = meta.story({
     await expect(
       canvas.getByText("Student loan").closest("[data-row]")
     ).toHaveTextContent("12% of every dollar");
+    await expect(canvas.getByTestId("year-end")).toHaveTextContent(
+      "About right at the end of the tax year"
+    );
+  },
+});
+
+export const SecondJobRefund = meta.story({
+  parameters: figma("6284:6"),
+  args: resultsFor({ income: 20_000, secondary: true, mainJobIncome: 50_000 }),
+  play: async ({ canvas }) => {
+    const yearEnd = canvas.getByTestId("year-end");
+    await expect(yearEnd).toHaveTextContent("You may get about $438 back");
+    await expect(
+      within(yearEnd).getByRole("link", { name: "tailored tax code" })
+    ).toHaveAttribute("href", expect.stringContaining("tailored-tax-options"));
   },
 });
 

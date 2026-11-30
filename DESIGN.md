@@ -224,7 +224,7 @@ Breakdown series, for data only:
 - **Ink** (text-primary): headings, values and typed text. A near-black with a hint of green-grey. The darkest colour in the system.
 - **Slate** (text-secondary, icon-default): subtitles, hints, unselected labels, the footnote, and icons at rest.
 - **Field Grey** (border-field): the 1.5px border of fields and selects at rest (3.17:1 on white).
-- **Hairline** (border-subtle): row dividers, unchecked tile borders, the chip outline, the unselected tab underline and the stuck tab bar's edge.
+- **Hairline** (border-subtle): row dividers, unchecked tile borders, the chip and year-end check outlines, the unselected tab underline and the stuck tab bar's edge.
 - **Error Red** (text-danger): an invalid field's border and its message. Errors only.
 
 ### Named Rules
@@ -365,6 +365,7 @@ The payslip itself.
 - **Bar:** a 16px pill split into series segments with 2px gaps, each as wide as its share and at least 2px wide. It has a text alternative listing each share.
 - **Rows:** the label on the left with a 10px series swatch, an optional Slate note (the rate, or "12% over $24,128") pushed right, and the value on the right in bold tabular figures. 12px above and below, with a Hairline between rows.
 - **Total:** "Take-home pay" in bold with its value in Dusk Lilac, and no rule under it.
+- **Year-end check (second job):** under the rows once the main job's pay is in. A white box with a Hairline border and 12px radius, 16px inside: a bold Ink line ("About right at the end of the tax year", or "You may get about $438 back") over Small Slate text, with a bold underlined Dusk Lilac link to Inland Revenue's tailored tax codes. White rather than the lilac tint, as Dusk Lilac on the tint is 4.4:1.
 - **Footnote:** Small Slate text under the rows that says what the estimate covers and that it isn't financial advice.
 
 ## Do's and Don'ts

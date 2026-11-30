@@ -244,6 +244,30 @@ test.describe("tax codes", () => {
     await expect(mainJob).toHaveCount(0);
   });
 
+  test("checks the second job against the bands at year end", async ({
+    page,
+  }) => {
+    const yearEnd = page.getByTestId("year-end");
+    await setIncome(page, "20000");
+    await setTile(page, "This is a second job", true);
+    await showResults(page);
+    await expect(yearEnd).toHaveCount(0);
+    await showDetails(page);
+    await setMainJobPay(page, "50000");
+    await showResults(page);
+    await expect(yearEnd).toContainText("You may get about $438 back");
+    await expect(
+      yearEnd.getByRole("link", { name: "tailored tax code" })
+    ).toHaveAttribute("href", /tailored-tax-options$/);
+    await showDetails(page);
+    await setMainJobPay(page, "60000");
+    await setIncome(page, "15000");
+    await showResults(page);
+    await expect(yearEnd).toContainText(
+      "About right at the end of the tax year"
+    );
+  });
+
   test("a second job never gets the tax credit", async ({ page }) => {
     await setIncome(page, "40000");
     await setTile(page, "This is a second job", true);

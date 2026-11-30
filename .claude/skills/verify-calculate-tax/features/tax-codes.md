@@ -6,6 +6,7 @@ The Tax code box shows the code the user's options add up to, and a help button 
 
 - `codes-main` shows M, M SL, ME and ME SL as the tiles and income change.
 - `codes-secondary` works out a second job's code from the pay from both jobs, with SL when there's a loan, and turns the tax credit off.
+- `codes-year-end` says whether the second job's code takes about the right tax, or how much may come back at year end.
 - `codes-help` opens a popover that explains the codes and closes again.
 
 ## How to get to it (user POV)
@@ -27,6 +28,7 @@ Preconditions:
 - **Second job.** Turn on This is a second job. `await setTile(page, "This is a second job", true)`. With no main job pay, the $50,000 total is in the 17.5% band, so the code reads `S SL`.
 - **Main job's pay.** Type 20000. `await setMainJobPay(page, "20000")`. The $70,000 total is in the 30% band, so the code reads `SH SL`.
 - **Second-job results.** Open Results. The `tax` row reads `−$15,000.00` (30%), the `tax-credit` row says `Not for a second job` and reads `$0.00`.
+- **Year end.** Below the breakdown, `getByTestId("year-end")` reads `You may get about $4,188 back`: with $20,000 from the main job, $33,500 of the $50,000 is in the 17.5% band, but SH takes 30% of all of it. Its `tailored tax code` link goes to Inland Revenue's tailored tax options page.
 - **Help.** Choose the help button. `getByRole("button", { name: "What does my tax code mean?" }).click()`. The heading `Your tax code` appears. Choose `Got it` and it goes away.
 - **Proof.** Each test folder has `01-me-sl.png` to `05-help-closed.png` with their `.aria.yml` files and `steps.jsonl`.
 

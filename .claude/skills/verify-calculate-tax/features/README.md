@@ -42,6 +42,6 @@ Keep implementation details out of the map. Name only user paths, stable handles
 
 - [Take-home pay](./take-home.md) covers entering income, the option tiles, the results breakdown, the screen reader message, and that nothing is sent or stored.
 - [Pay periods](./pay-periods.md) covers income per hour, week, fortnight, month or year, and showing results in another period.
-- [Tax codes](./tax-codes.md) covers M, ME, SL, a second job's code from the pay from both jobs, the second-job rules, and the help popover.
+- [Tax codes](./tax-codes.md) covers M, ME, SL, a second job's code from the pay from both jobs, its year-end check, the second-job rules, and the help popover.
 - [Advanced settings](./advanced-settings.md) covers the KiwiSaver rate, hours a week with its error, and every way to close the dialog.
 - [Layout and tabs](./layout-tabs.md) covers desktop's two panes and the Details/Results tabs, Calculate and arrow keys on smaller screens.

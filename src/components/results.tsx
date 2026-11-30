@@ -1,6 +1,7 @@
 "use client";
 
 import type { Ref } from "react";
+import { surfaces } from "@/styles/shared";
 import {
   colors,
   fontSizes,
@@ -20,7 +21,12 @@ import {
   PER_PERIOD,
   PERIOD_OPTIONS,
 } from "@/lib/format";
-import { accLevyCapped, secondaryRate, secondJobCode } from "@/lib/tax";
+import {
+  accLevyCapped,
+  secondaryRate,
+  secondJobCode,
+  yearEndRefund,
+} from "@/lib/tax";
 
 import { SegmentedControl } from "./segmented-control";
 
@@ -124,6 +130,25 @@ const styles = stylex.create({
     fontSize: fontSizes.small,
     lineHeight: lineHeights.small,
     color: colors.textSecondary,
+  },
+  yearEnd: {
+    display: "grid",
+    gap: space.s4,
+    padding: space.s16,
+    borderRadius: radii.md,
+    fontSize: fontSizes.small,
+    lineHeight: lineHeights.small,
+    color: colors.textSecondary,
+  },
+  yearEndTitle: {
+    fontWeight: 700,
+    color: colors.textPrimary,
+  },
+  link: {
+    fontWeight: 700,
+    color: colors.textAccent,
+    textDecorationLine: "underline",
+    textUnderlineOffset: "2px",
   },
 });
 
@@ -253,6 +278,53 @@ function BreakdownBar({
   );
 }
 
+const TAILORED_TAX_CODES =
+  "https://www.ird.govt.nz/income-tax/income-tax-for-individuals/tax-codes-and-tax-rates-for-individuals/tailored-tax-options";
+
+function YearEnd({
+  inputs,
+  secondJobIncome,
+}: {
+  inputs: Inputs;
+  secondJobIncome: number;
+}) {
+  const code = secondJobCode(inputs, secondJobIncome);
+  const rate = formatPercent(secondaryRate(code, inputs.taxYear));
+  const refund = yearEndRefund(inputs, secondJobIncome);
+  return (
+    <div
+      {...stylex.props(surfaces.forAccentText, styles.yearEnd)}
+      data-testid="year-end"
+    >
+      {refund < 1 ? (
+        <>
+          <p {...stylex.props(styles.yearEndTitle)}>
+            About right at the end of the tax year
+          </p>
+          <p>
+            All of this job’s pay is in the {rate} band, which {code} takes.
+          </p>
+        </>
+      ) : (
+        <>
+          <p {...stylex.props(styles.yearEndTitle)}>
+            You may get about {formatWholeMoney(refund)} back
+          </p>
+          <p>
+            {code} takes {rate}, but some of this job’s pay is in a lower band.
+            Inland Revenue refunds the difference after the tax year ends on 31
+            March, or a{" "}
+            <a {...stylex.props(styles.link)} href={TAILORED_TAX_CODES}>
+              tailored tax code
+            </a>{" "}
+            can take less during the year.
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
 export function Results({
   breakdown,
   inputs,
@@ -335,6 +407,9 @@ export function Results({
               </dd>
             </div>
           </dl>
+          {inputs.secondary && inputs.mainJobIncome > 0 && (
+            <YearEnd inputs={inputs} secondJobIncome={annualGross} />
+          )}
         </>
       )}
       <p {...stylex.props(styles.footnote)}>

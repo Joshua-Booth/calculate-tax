@@ -9,7 +9,7 @@ import {
 } from "react";
 
 import type { KeyboardEvent } from "react";
-import { a11y } from "@/styles/shared";
+import { a11y, surfaces } from "@/styles/shared";
 import { sx } from "@/styles/sx";
 import {
   breakpoints,
@@ -112,15 +112,10 @@ const styles = stylex.create({
     width: { default: 20, [breakpoints.tabletUp]: 24 },
     height: { default: 20, [breakpoints.tabletUp]: 24 },
   },
-  // White with a hairline border: accent text on the lilac tint was 4.4:1, under AA
   chip: {
     paddingBlock: space.s4,
     paddingInline: space.s12,
-    borderWidth: strokes.thin,
-    borderStyle: "solid",
-    borderColor: colors.borderSubtle,
     borderRadius: radii.full,
-    backgroundColor: colors.surfaceCard,
     fontSize: fontSizes.small,
     lineHeight: lineHeights.small,
     fontWeight: 700,
@@ -490,7 +485,7 @@ export default function Calculator({
           </span>
           Calculate Tax
         </span>
-        <span {...stylex.props(styles.chip)}>
+        <span {...stylex.props(surfaces.forAccentText, styles.chip)}>
           {taxYear.name}
           <span {...stylex.props(styles.chipLong)}> tax year</span>
         </span>

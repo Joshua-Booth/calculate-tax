@@ -314,6 +314,49 @@ export function independentEarnerTaxCredit(annual: number, year: TaxYear) {
 }
 
 /**
+ * What the end-of-year square-up may refund, or ask for, on two jobs' income tax.
+ * PAYE takes a flat rate from the second job, but Inland Revenue taxes total pay
+ * band by band, and refunds or bills the difference:
+ * ird.govt.nz/income-tax/income-tax-for-individuals/what-happens-at-the-end-of-the-tax-year/income-tax-assessments
+ * @param mainJobIncome - A year's pay from the main job, taxed on M
+ * @param secondJobIncome - A year's pay from the second job
+ * @param code - The secondary code the second job's PAYE was taken on
+ * @param year - The tax year's rates
+ * @returns The refund, or a negative amount to pay, to the cent
+ */
+export function yearEndDifference(
+  mainJobIncome: number,
+  secondJobIncome: number,
+  code: SecondaryCode,
+  year: TaxYear
+) {
+  const paye =
+    incomeTax(mainJobIncome, year) +
+    secondJobIncome * secondaryRate(code, year);
+  return cents(paye - incomeTax(mainJobIncome + secondJobIncome, year));
+}
+
+/**
+ * The year-end refund on a second job's income tax, on the code picked from total
+ * pay. That code's rate is never below the band any of the job's pay is in, so this
+ * is never negative.
+ * @param inputs - The main job's pay and the tax year
+ * @param secondJobIncome - A year's pay from the second job
+ * @returns The refund, to the cent
+ */
+export function yearEndRefund(
+  inputs: Pick<Inputs, "taxYear" | "mainJobIncome">,
+  secondJobIncome: number
+) {
+  return yearEndDifference(
+    inputs.mainJobIncome,
+    secondJobIncome,
+    secondJobCode(inputs, secondJobIncome),
+    inputs.taxYear
+  );
+}
+
+/**
  * The tax code that matches the options picked.
  * @param inputs - Whether it's a second job, the main job's pay, and the student loan and tax credit options
  * @param annual - Income for the year, which decides whether the tax credit applies

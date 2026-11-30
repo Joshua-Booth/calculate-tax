@@ -17,6 +17,8 @@ import {
   taxCode,
   taxYearOn,
   toAnnual,
+  yearEndDifference,
+  yearEndRefund,
 } from "./tax";
 
 const Y2026 = TAX_2026_27;
@@ -170,6 +172,33 @@ describe("secondary codes", () => {
     for (const year of TAX_YEARS)
       for (const [total, code] of edges)
         expect(secondaryCodeFor(total, year)).toBe(code);
+  });
+});
+
+describe("year-end square-up", () => {
+  it("is nothing when the second job's pay is all in its code's band", () => {
+    expect(yearEndDifference(60_000, 15_000, "SH", Y2026)).toBe(0);
+  });
+  it("refunds a code that takes more than the bands on part of the pay", () => {
+    expect(yearEndDifference(50_000, 20_000, "SH", Y2026)).toBeCloseTo(
+      3_500 * (0.3 - 0.175),
+      2
+    );
+  });
+  it("is never negative on the code picked from total pay", () => {
+    const pays = [0, 10_000, 15_600, 40_000, 53_500, 60_000, 78_100, 150_000];
+    for (const taxYear of TAX_YEARS)
+      for (const mainJobIncome of pays)
+        for (const secondJob of pays) {
+          const refund = yearEndRefund({ taxYear, mainJobIncome }, secondJob);
+          expect(refund).toBeGreaterThanOrEqual(0);
+        }
+    expect(
+      yearEndRefund({ taxYear: Y2026, mainJobIncome: 50_000 }, 20_000)
+    ).toBe(437.5);
+  });
+  it("asks for tax when PAYE was taken on a lower code", () => {
+    expect(yearEndDifference(50_000, 20_000, "S", Y2027)).toBe(-2_062.5);
   });
 });
 

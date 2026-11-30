@@ -41,12 +41,13 @@ const compileStylexFirst: Plugin = {
         fs
           .globSync(["src/**/*.{ts,tsx}", ".storybook/*.tsx"], {
             cwd: server.config.root,
-            exclude: ["src/app/**", "**/*.test.ts"],
+            exclude: ["src/app/**", "**/*.{test,spec}.{ts,tsx}"],
           })
-          .map((file) => server.warmupRequest(`/${file}`))
+          .map((file) => server.environments.client.warmupRequest(`/${file}`))
       );
-      // eslint-disable-next-line promise/no-callback-in-promise -- Connect middleware moves on with a callback
-      void compiled.then(() => next());
+      void compiled.finally(() => {
+        next();
+      });
     });
   },
 };

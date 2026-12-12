@@ -10,6 +10,10 @@ overrides:
   # serve 14.2.6 pins compression 1.8.1, which has a memory-leak DoS
   # (GHSA-vc2v-76pw-4v95). Remove this once a serve release allows 1.8.2.
   compression: ^1.8.2
+  # cross-spawn 7.0.x has Windows command and argument injection
+  # (GHSA-w3gc-668g-rf8f and others), pulled in through eslint and other
+  # tooling. Remove this once those packages allow 7.1.1 or later.
+  cross-spawn: ^7.1.1
 
 auditConfig:
   ignoreGhsas:

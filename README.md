@@ -32,7 +32,7 @@ the missing screens and a desktop layout, and built it as this site.
 This project uses [mise](https://mise.jdx.dev) for Node, pnpm and every task.
 
 ```sh
-mise install        # Node 24 and pnpm
+mise install        # Node 26 and pnpm
 pnpm install
 mise run dev        # http://localhost:3000
 mise run check      # every CI check

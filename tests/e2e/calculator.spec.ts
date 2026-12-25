@@ -57,6 +57,31 @@ test.describe("first load", () => {
   });
 });
 
+test("counts what someone enters before the page's JavaScript arrives", async ({
+  page,
+}) => {
+  const slow = Promise.withResolvers<undefined>();
+  await page.route("**/*.js", async (route) => {
+    await slow.promise;
+    await route.continue();
+  });
+  await page.goto("/", { waitUntil: "commit" });
+  await setIncome(page, "1345");
+  await pickPeriod(page, "Income is per", "Week");
+  await setTile(page, "Tax credits", true);
+  await setTile(page, "KiwiSaver", true);
+  await expect(page.getByTestId("tax-code")).toHaveText("M");
+
+  slow.resolve(undefined);
+  await expect(page.getByTestId("tax-code")).toHaveText("ME");
+  await expect(page.getByRole("textbox", { name: "Income" })).toHaveValue(
+    "1345"
+  );
+  await showResults(page);
+  await expect(row(page, "gross")).toHaveText("$1,345.00");
+  await expect(row(page, "kiwisaver")).toBeVisible();
+});
+
 test.describe("tax years", () => {
   // Not New Zealand, so the year has to come from the New Zealand date
   test.use({ timezoneId: "America/Los_Angeles" });

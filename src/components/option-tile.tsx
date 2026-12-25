@@ -1,5 +1,7 @@
 "use client";
 
+import { useRef } from "react";
+
 import { a11y } from "@/styles/shared";
 import { sx } from "@/styles/sx";
 import {
@@ -16,6 +18,7 @@ import * as stylex from "@stylexjs/stylex";
 
 import type { IconName } from "./icons";
 import { Icon } from "./icons";
+import { useEarlyInput } from "./use-early-input";
 
 const TILE_HEIGHT_IN_2020_PHONE_DESIGN = 106;
 
@@ -80,9 +83,15 @@ export function OptionTile({
   checked: boolean;
   onChange: (checked: boolean) => void;
 }) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEarlyInput(() => {
+    const early = inputRef.current?.checked ?? checked;
+    if (early !== checked) onChange(early);
+  });
   return (
     <label {...stylex.props(styles.tile, checked && styles.checked)}>
       <input
+        ref={inputRef}
         type="checkbox"
         {...sx("visually-hidden", a11y.visuallyHidden)}
         checked={checked}

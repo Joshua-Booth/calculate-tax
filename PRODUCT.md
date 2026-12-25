@@ -72,7 +72,7 @@ What it offers over IRD's own calculator and the ad-supported ones:
 
 1. **The number comes first.** People come for their take-home pay. Get them there with the fewest inputs, then show how it was reached.
 2. **Trust comes from sources, not claims.** Every rate traces to Inland Revenue, and the product is plain about being an estimate.
-3. **Nothing in the way.** No ads, accounts, tracking or paid tier, and no showcase flourish that slows the task down.
+3. **Nothing in the way.** No ads, accounts, tracking or paid tier, and no flourish that slows the task down.
 4. **Craft is the difference.** Every screen width, every input method and every screen reader gets the same care.
 5. **One job, kept current.** Features stay inside take-home pay. The yearly April rates update is part of the product.
 

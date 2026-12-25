@@ -5,8 +5,10 @@ import {
   accLevy,
   accLevyCapped,
   calculate,
+  cents,
   incomeTax,
   independentEarnerTaxCredit,
+  PERIODS,
   perPeriod,
   secondaryCodeFor,
   secondaryRate,
@@ -272,6 +274,37 @@ describe("calculate", () => {
   });
   it("handles an empty income", () => {
     expect(calculate({ ...base, income: Number.NaN }).takeHome).toBe(0);
+  });
+});
+
+// Divides whole numbers and rounds half up, with no fractions to go wrong
+const halfUp = (n: number, d: number) => Math.floor((2 * n + d) / (2 * d));
+
+describe("rounding to the cent", () => {
+  it("rounds half a cent up, even when the number is stored just below it", () => {
+    // The ACC levy on $160,000 is $2,741.22 a year, so $228.435 a month
+    const amounts = [1.005, 2_741.22 / 12, 228.434_9, 0];
+    expect(amounts.map(cents)).toEqual([1.01, 228.44, 228.43, 0]);
+  });
+
+  it("gives the same ACC levy as sums in whole cents, for every period", () => {
+    const wrong: string[] = [];
+    const { rate, maxEarnings } = Y2026.accLevy;
+    const basisPoints = Math.round(rate * 10_000);
+    for (let income = 0; income <= 200_000; income += 7) {
+      const annual = calculate({ ...base, income });
+      const yearCents = halfUp(
+        Math.min(income, maxEarnings) * basisPoints,
+        100
+      );
+      for (const period of PERIODS) {
+        const perYear = toAnnual(1, period, 40);
+        const { acc } = perPeriod(annual, period, 40);
+        if (Math.round(acc * 100) !== halfUp(yearCents, perYear))
+          wrong.push(`${income} per ${period}: ${acc}`);
+      }
+    }
+    expect(wrong).toEqual([]);
   });
 });
 

@@ -57,6 +57,31 @@ test.describe("first load", () => {
   });
 });
 
+test("counts what someone enters before the page's JavaScript arrives", async ({
+  page,
+}) => {
+  const slow = Promise.withResolvers<undefined>();
+  await page.route("**/*.js", async (route) => {
+    await slow.promise;
+    await route.continue();
+  });
+  await page.goto("/", { waitUntil: "commit" });
+  await setIncome(page, "1345");
+  await pickPeriod(page, "Income is per", "Week");
+  await setTile(page, "Tax credits", true);
+  await setTile(page, "KiwiSaver", true);
+  await expect(page.getByTestId("tax-code")).toHaveText("M");
+
+  slow.resolve(undefined);
+  await expect(page.getByTestId("tax-code")).toHaveText("ME");
+  await expect(page.getByRole("textbox", { name: "Income" })).toHaveValue(
+    "1345"
+  );
+  await showResults(page);
+  await expect(row(page, "gross")).toHaveText("$1,345.00");
+  await expect(row(page, "kiwisaver")).toBeVisible();
+});
+
 test.describe("tax years", () => {
   // Not New Zealand, so the year has to come from the New Zealand date
   test.use({ timezoneId: "America/Los_Angeles" });
@@ -193,6 +218,20 @@ test.describe("tax codes", () => {
     await expect(page.getByTestId("tax-code")).toHaveText("ME SL");
   });
 
+  test("the credit's note matches the code when the credit rounds to nothing", async ({
+    page,
+  }) => {
+    await setIncome(page, "69950");
+    await setTile(page, "Tax credits", true);
+    await expect(page.getByTestId("tax-code")).toHaveText("ME");
+    await showResults(page);
+    await pickPeriod(page, "Show amounts per", "Hour");
+    await expect(row(page, "tax-credit")).toHaveText("$0.00");
+    await expect(
+      page.locator('[data-row="tax-credit"]').getByText("IETC")
+    ).toBeVisible();
+  });
+
   test("a second job's code follows the pay from both jobs", async ({
     page,
   }) => {
@@ -295,6 +334,19 @@ test.describe("tax codes", () => {
 });
 
 test.describe("pay periods and settings", () => {
+  test("leaving the income field keeps the decimals and the pay", async ({
+    page,
+  }) => {
+    await pickPeriod(page, "Income is per", "Hour");
+    const income = page.getByRole("textbox", { name: "Income" });
+    await income.fill("28.655");
+    await income.blur();
+    await expect(income).toHaveValue("28.655");
+    await showResults(page);
+    await pickPeriod(page, "Show amounts per", "Year");
+    await expect(row(page, "gross")).toHaveText("$59,602.40");
+  });
+
   test("hourly pay uses the hours a week from settings", async ({ page }) => {
     await pickPeriod(page, "Income is per", "Hour");
     await setIncome(page, "40");

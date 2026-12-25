@@ -32,7 +32,7 @@ the missing screens and a desktop layout, and built it as this site.
 This project uses [mise](https://mise.jdx.dev) for Node, pnpm and every task.
 
 ```sh
-mise install        # Node 24 and pnpm
+mise install        # Node 26 and pnpm
 pnpm install
 mise run dev        # http://localhost:3000
 mise run check      # every CI check
@@ -47,8 +47,8 @@ mise run check      # every CI check
 | `mise run test:e2e`       | Browser tests and a width sweep from 320px to 1920px         |
 | `mise run storybook`      | Storybook on port 6006, with its MCP server at `/mcp`        |
 | `mise run test:storybook` | Every story as a test, with an accessibility check           |
-| `mise run lint`           | ESLint, with fixes                                           |
-| `mise run format`         | Prettier                                                     |
+| `mise run lint`           | Oxlint, with fixes                                           |
+| `mise run format`         | Oxfmt                                                        |
 | `mise run stylelint`      | Stylelint                                                    |
 | `mise run typecheck`      | TypeScript for the app and the config files                  |
 | `mise run knip`           | Unused files, exports and dependencies                       |

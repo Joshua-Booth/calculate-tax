@@ -125,10 +125,11 @@ function checkCase(inputs: Inputs) {
     )
   );
   expect(b.takeHome).toBeLessThanOrEqual(b.gross + year.ietc.amount);
-  if (!inputs.secondary)
-    expect(b.acc).toBeLessThanOrEqual(
-      cents(year.accLevy.maxEarnings * year.accLevy.rate)
-    );
+  expect(b.acc).toBeLessThanOrEqual(
+    inputs.secondary
+      ? Infinity
+      : cents(year.accLevy.maxEarnings * year.accLevy.rate)
+  );
 
   // The tax code matches the options
   const code = taxCode(inputs, b.gross);

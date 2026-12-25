@@ -42,7 +42,15 @@ describe("formatAmountInput", () => {
     expect(formatAmountInput(85_000)).toBe("85,000");
     expect(formatAmountInput(85_000.5)).toBe("85,000.50");
     expect(formatAmountInput(40.25)).toBe("40.25");
-    expect(formatAmountInput(1_234_567.891)).toBe("1,234,567.89");
+  });
+
+  it("keeps every decimal place typed, so the pay doesn't change", () => {
+    expect(formatAmountInput(28.655)).toBe("28.655");
+    expect(formatAmountInput(1_234_567.891)).toBe("1,234,567.891");
+    for (const typed of ["0.001", "0.1", "33.333333", "1234.5678", "72345.67"])
+      expect(parseAmount(formatAmountInput(parseAmount(typed)))).toBe(
+        Number(typed)
+      );
   });
 });
 

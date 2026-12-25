@@ -1,20 +1,8 @@
-/**
- * Advanced Commitlint Configuration
- *
- * Enforces Conventional Commits with app scopes and strict subject quality.
- * Adapted from creact: the FSD layer scopes became this app's areas.
- *
- * Scopes:
- *   App areas: app (pages and layout), calculator (UI), tax (rules and rates)
- *   Technical:  ui, config, tests, deps, types, styles, release
- *
- * Usage: echo "feat(features): add search" | pnpm commitlint
- */
+// Adapted from creact. The FSD layer scopes became this app's areas.
 import type { UserConfig } from "@commitlint/types";
 
 import { RuleConfigSeverity } from "@commitlint/types";
 
-// Parsed commit structure from commitlint
 interface Commit {
   type: string | null;
   scope: string | null;
@@ -26,6 +14,7 @@ interface Commit {
 
 type RuleResult = [boolean] | [boolean, string];
 
+// app is the pages and layout, calculator is the UI, and tax is the rules and rates
 const APP_SCOPES = ["app", "calculator", "tax"] as const;
 
 const TECH_SCOPES = [
@@ -39,7 +28,6 @@ const TECH_SCOPES = [
 
 const ALL_SCOPES = [...APP_SCOPES, ...TECH_SCOPES, "release"] as const;
 
-// Severity levels
 const ERROR = RuleConfigSeverity.Error;
 const WARNING = RuleConfigSeverity.Warning;
 const OFF = RuleConfigSeverity.Disabled;
@@ -53,25 +41,7 @@ const config: UserConfig = {
   ],
 
   rules: {
-    // =========================================================================
-    // Type Rules
-    // =========================================================================
-
-    /**
-     * Allowed commit types:
-     * - feat:     New feature
-     * - fix:      Bug fix
-     * - docs:     Documentation only
-     * - style:    Formatting, whitespace (NOT CSS/visual styling)
-     * - refactor: Code restructuring without behavior change
-     * - perf:     Performance improvement
-     * - test:     Test additions or changes
-     * - build:    Build system, external dependencies
-     * - ci:       CI/CD configuration
-     * - chore:    Maintenance tasks
-     * - revert:   Revert previous commit
-     * - ops:      Operational/infrastructure changes
-     */
+    // style is for formatting, not CSS
     "type-enum": [
       ERROR,
       "always",
@@ -93,50 +63,26 @@ const config: UserConfig = {
     "type-case": [ERROR, "always", "lower-case"],
     "type-empty": [ERROR, "never"],
 
-    // =========================================================================
-    // Scope Rules
-    // =========================================================================
-
     "scope-case": [ERROR, "always", "kebab-case"],
-    "scope-empty": [OFF], // Allow empty scopes
+    "scope-empty": [OFF],
 
-    /**
-     * Selective scope validation per commit type
-     * - Feature work uses app area scopes
-     * - Technical changes use technical scopes
-     * - Types not listed here can use any scope (docs, revert)
-     */
+    // A type that isn't listed, such as docs or revert, can use any scope
     "selective-scope": [
       ERROR,
       "always",
       {
-        // Feature development - app areas + ui/types
         feat: [...APP_SCOPES, "ui", "types"],
         fix: [...APP_SCOPES, "ui", "types", "deps"],
         refactor: [...APP_SCOPES, "ui", "types"],
         perf: [...APP_SCOPES, "ui", "types"],
-
-        // Style changes - all scopes
         style: [...ALL_SCOPES],
-
-        // Tests - testing scope + app areas
         test: ["tests", ...APP_SCOPES],
-
-        // Build/CI - technical scopes only
         build: ["config", "deps"],
         ci: ["config"],
-
-        // Maintenance
         chore: ["deps", "config", "release"],
         ops: ["config", "deps"],
-
-        // docs and revert intentionally omitted - they can use any scope
       },
     ],
-
-    // =========================================================================
-    // Subject Rules
-    // =========================================================================
 
     "subject-empty": [ERROR, "never"],
     "subject-case": [
@@ -146,38 +92,16 @@ const config: UserConfig = {
     ],
     "subject-full-stop": [ERROR, "never", "."],
 
-    // =========================================================================
-    // Header Rules
-    // =========================================================================
-
     "header-max-length": [ERROR, "always", 72],
     "header-trim": [ERROR, "always"],
-
-    // =========================================================================
-    // Body Rules
-    // =========================================================================
 
     "body-max-line-length": [ERROR, "always", 72],
     "body-leading-blank": [ERROR, "always"],
 
-    // =========================================================================
-    // Footer Rules
-    // =========================================================================
-
     "footer-max-line-length": [ERROR, "always", 72],
     "footer-leading-blank": [ERROR, "always"],
 
-    // =========================================================================
-    // Function Rules (Advanced Validation)
-    // =========================================================================
-
-    /**
-     * Imperative mood enforcement.
-     * Blocks non-imperative patterns: third person (adds), past tense (added), continuous (adding).
-     * @param commit - Commit object
-     * @param commit.subject - Commit subject line
-     * @returns Rule result tuple
-     */
+    // Imperative mood: "add", not "adds", "added" or "adding"
     "function-rules/subject-case": [
       ERROR,
       "always",
@@ -185,7 +109,6 @@ const config: UserConfig = {
         if (!subject) return [true];
         const firstWord = (subject.split(" ")[0] ?? "").toLowerCase();
 
-        // Only match non-imperative forms (NOT the base imperative form)
         const nonImperative =
           // eslint-disable-next-line sonarjs/regex-complexity -- enumerates all verb conjugation forms
           /^(adds|added|adding|fixes|fixed|fixing|updates|updated|updating|removes|removed|removing|changes|changed|changing|creates|created|creating|implements|implemented|implementing|moves|moved|moving|renames|renamed|renaming|deletes|deleted|deleting|improves|improved|improving|refactors|refactored|refactoring)$/;
@@ -239,12 +162,7 @@ const config: UserConfig = {
       },
     ],
 
-    /**
-     * No weak verbs that don't describe the actual change.
-     * @param commit - Commit object
-     * @param commit.subject - Commit subject line
-     * @returns Rule result tuple
-     */
+    // No weak verbs
     "function-rules/subject-empty": [
       ERROR,
       "always",
@@ -270,12 +188,7 @@ const config: UserConfig = {
       },
     ],
 
-    /**
-     * No vague words that don't convey meaning.
-     * @param commit - Commit object
-     * @param commit.subject - Commit subject line
-     * @returns Rule result tuple
-     */
+    // No vague words
     "function-rules/subject-min-length": [
       ERROR,
       "always",
@@ -293,12 +206,7 @@ const config: UserConfig = {
       },
     ],
 
-    /**
-     * No past tense (-ed endings).
-     * @param commit - Commit object
-     * @param commit.subject - Commit subject line
-     * @returns Rule result tuple
-     */
+    // No past tense
     "function-rules/subject-max-length": [
       ERROR,
       "always",
@@ -306,7 +214,6 @@ const config: UserConfig = {
         if (!subject) return [true];
         const firstWord = subject.split(" ")[0] ?? "";
 
-        // Skip short words and known exceptions
         const exceptions = [
           "red",
           "bed",
@@ -343,27 +250,17 @@ const config: UserConfig = {
       },
     ],
 
-    /**
-     * JB-XXX ticket format validation (when present).
-     * Allows but doesn't require ticket references.
-     * @param commit - Commit object
-     * @param commit.header - Commit header line
-     * @param commit.body - Commit body text
-     * @param commit.footer - Commit footer text
-     * @returns Rule result tuple
-     */
+    // A ticket reference is optional, but must look like JB-123
     "function-rules/header-case": [
       ERROR,
       "always",
       ({ header, body, footer }: Commit): RuleResult => {
         const fullMessage = `${header ?? ""} ${body ?? ""} ${footer ?? ""}`;
 
-        // Only validate if JB- pattern is present
         if (!/jb-/i.test(fullMessage)) {
-          return [true]; // No ticket reference, that's OK
+          return [true];
         }
 
-        // Validate format: JB-<digits>
         if (!/JB-\d+/.test(fullMessage)) {
           return [
             false,
@@ -374,21 +271,13 @@ const config: UserConfig = {
       },
     ],
 
-    /**
-     * Block placeholder ticket references.
-     * @param commit - Commit object
-     * @param commit.header - Commit header line
-     * @param commit.body - Commit body text
-     * @param commit.footer - Commit footer text
-     * @returns Rule result tuple
-     */
+    // No placeholder tickets, such as JB-0 or JB-XXX
     "function-rules/header-full-stop": [
       ERROR,
       "always",
       ({ header, body, footer }: Commit): RuleResult => {
         const fullMessage = `${header ?? ""} ${body ?? ""} ${footer ?? ""}`;
 
-        // Placeholder patterns: JB-0, JB-00, JB-000, JB-XXX, JB-xxx
         const placeholders = /jb-(0+|xxx)/i;
         if (placeholders.test(fullMessage)) {
           return [
@@ -400,20 +289,13 @@ const config: UserConfig = {
       },
     ],
 
-    /**
-     * Atomic commit warning - detect "and" suggesting multiple changes.
-     * Level 1 = warning only, doesn't block commit.
-     * @param commit - Commit object
-     * @param commit.subject - Commit subject line
-     * @returns Rule result tuple
-     */
+    // An "and" in the subject suggests two changes in one commit
     "function-rules/scope-enum": [
       WARNING,
       "always",
       ({ subject }: Commit): RuleResult => {
         if (!subject) return [true];
 
-        // Match " and " but not in compound nouns like "drag-and-drop"
         if (/\sand\s/i.test(subject) && !/-and-/i.test(subject)) {
           return [
             false,
@@ -424,21 +306,14 @@ const config: UserConfig = {
       },
     ],
 
-    /**
-     * No GitHub issue references - use Linear tickets instead.
-     * @param commit - Commit object
-     * @param commit.header - Commit header line
-     * @param commit.body - Commit body text
-     * @param commit.footer - Commit footer text
-     * @returns Rule result tuple
-     */
+    // No GitHub issue references, because tickets live in Linear
     "function-rules/scope-case": [
       ERROR,
       "always",
       ({ header, body, footer }: Commit): RuleResult => {
         const fullMessage = `${header ?? ""} ${body ?? ""} ${footer ?? ""}`;
 
-        // Match #123 but not in URLs or code references
+        // The lookbehind skips a # inside a URL or a path
         const githubIssue = /(?<![\w/])#\d+(?!\d)/;
         if (githubIssue.test(fullMessage)) {
           return [
@@ -450,14 +325,7 @@ const config: UserConfig = {
       },
     ],
 
-    /**
-     * Breaking changes require detailed body explanation.
-     * @param commit - Commit object
-     * @param commit.header - Commit header line
-     * @param commit.body - Commit body text
-     * @param commit.footer - Commit footer text
-     * @returns Rule result tuple
-     */
+    // A breaking change needs a body that explains it
     "function-rules/body-case": [
       ERROR,
       "always",

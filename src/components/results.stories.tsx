@@ -56,7 +56,8 @@ const meta = preview.meta({
   args: {
     ...resultsFor({}),
     onShownChange: fn(),
-    headingRef: { current: null },
+    // A real ref leads Storybook from its element into React's internals
+    headingRef: null,
   },
   parameters: figma("6213:105"),
   decorators: [
@@ -90,6 +91,38 @@ export const TaxCredit = meta.story({
     studentLoan: false,
     taxCredits: true,
   }),
+});
+
+// $6.50 a year is less than half a cent an hour, but the code is still ME
+export const TaxCreditUnderACent = meta.story({
+  args: resultsFor(
+    {
+      income: 69_950,
+      kiwiSaver: false,
+      studentLoan: false,
+      taxCredits: true,
+    },
+    "hour"
+  ),
+  play: async ({ canvas }) => {
+    const row = canvas.getByText("Tax credit").closest("[data-row]");
+    await expect(row).toHaveTextContent("IETC");
+    await expect(row).toHaveTextContent("$0.00");
+  },
+});
+
+export const TaxCreditRunOut = meta.story({
+  args: resultsFor({
+    income: 70_000,
+    kiwiSaver: false,
+    studentLoan: false,
+    taxCredits: true,
+  }),
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByText("Tax credit").closest("[data-row]")
+    ).toHaveTextContent("Only from $24,000 to under $70,000");
+  },
 });
 
 export const OverTheAccCap = meta.story({
@@ -127,7 +160,7 @@ export const SecondJob = meta.story({
   },
 });
 
-export const SecondJobNearlyAll = meta.story({
+export const SecondJobUnderADollar = meta.story({
   parameters: figma("6281:319"),
   args: resultsFor({ income: 20_000, secondary: true, mainJobIncome: 53_495 }),
   play: async ({ canvas }) => {
@@ -136,7 +169,18 @@ export const SecondJobNearlyAll = meta.story({
       "About right at the end of the tax year"
     );
     await expect(yearEnd).toHaveTextContent(
-      "Nearly all of this job’s pay is in the 30% band, which SH takes."
+      "Some of this job’s pay is in a lower band, but the difference is under $1."
+    );
+  },
+});
+
+// $5 of the $15 is in the 17.5% band that S takes, and the rest is in the 10.5% band
+export const SecondJobMostlyLowerBand = meta.story({
+  args: resultsFor({ income: 15, secondary: true, mainJobIncome: 15_590 }),
+  play: async ({ canvas }) => {
+    const yearEnd = canvas.getByTestId("year-end");
+    await expect(yearEnd).toHaveTextContent(
+      "Some of this job’s pay is in a lower band, but the difference is under $1."
     );
   },
 });

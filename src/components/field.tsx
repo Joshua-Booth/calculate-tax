@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useRef } from "react";
 
 import { a11y } from "@/styles/shared";
 import { sx } from "@/styles/sx";
@@ -21,6 +21,7 @@ import type { TaxYear } from "@/lib/tax";
 import { formatWholeMoney } from "@/lib/format";
 
 import { Icon } from "./icons";
+import { useEarlyInput } from "./use-early-input";
 
 const styles = stylex.create({
   field: {
@@ -184,6 +185,12 @@ export function IncomeField({
 }) {
   const id = useId();
   const hintId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const change = (text: string) => onChange(text.replaceAll(/[^\d.,]/g, ""));
+  useEarlyInput(() => {
+    const early = inputRef.current?.value ?? value;
+    if (early !== value) change(early);
+  });
   return (
     <div {...stylex.props(styles.field)}>
       <label htmlFor={id} {...stylex.props(styles.label)}>
@@ -197,6 +204,7 @@ export function IncomeField({
           $
         </span>
         <input
+          ref={inputRef}
           id={id}
           {...stylex.props(styles.input)}
           inputMode="decimal"
@@ -205,7 +213,7 @@ export function IncomeField({
           maxLength={15}
           value={value}
           onChange={(e) => {
-            onChange(e.target.value.replaceAll(/[^\d.,]/g, ""));
+            change(e.target.value);
           }}
           onBlur={onBlur}
           aria-describedby={hint === undefined ? undefined : hintId}

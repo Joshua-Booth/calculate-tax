@@ -350,6 +350,12 @@ function tabFor(key: string, current: number) {
   }
 }
 
+function formatAmountOnBlur(text: string, set: (text: string) => void) {
+  if (text === "") return;
+  const n = parseAmount(text);
+  set(n > 0 ? formatAmountInput(n) : "");
+}
+
 // A tab left open over 1 April picks up the new year when it's shown again
 function subscribeToVisibility(onChange: () => void) {
   document.addEventListener("visibilitychange", onChange);
@@ -468,12 +474,6 @@ export default function Calculator({
     const nextTab = TABS[next] ?? tab;
     setTab(nextTab);
     document.getElementById(tabId(nextTab))?.focus();
-  }
-
-  function formatAmountOnBlur(text: string, set: (text: string) => void) {
-    if (text === "") return;
-    const n = parseAmount(text);
-    set(n > 0 ? formatAmountInput(n) : "");
   }
 
   return (

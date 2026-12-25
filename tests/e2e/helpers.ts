@@ -19,7 +19,10 @@ export const test = base.extend<{ clockIn2026_27: void }>({
 export const DESKTOP_MIN = 1200;
 
 type Tile =
-  "KiwiSaver" | "This is a second job" | "Student loan" | "Tax credits";
+  | "KiwiSaver"
+  | "This is a second job"
+  | "Student loan"
+  | "Tax credits";
 
 /** Whether the page is showing the two-pane desktop layout. */
 export function isDesktop(page: Page) {

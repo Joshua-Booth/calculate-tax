@@ -7,11 +7,8 @@ pnpm = "12.11.2"
 [env]
 _.path = ["./node_modules/.bin"]
 
-# Config paths (the same layout as creact)
+# Config paths (the same layout as creact). Oxlint and Oxfmt find theirs at the repo root
 [vars]
-eslint_config = "./config/eslint.config.ts"
-prettier_config = "./config/.prettierrc"
-prettier_ignore = "./config/.prettierignore"
 stylelint_config = "./config/.stylelintrc.json"
 playwright_config = "./config/playwright.config.ts"
 vitest_config = "./config/vitest.config.ts"
@@ -43,34 +40,34 @@ description = "Remove build artifacts and caches"
 run = "rm -rf .next out storybook-static coverage playwright-report test-results"
 
 [tasks.format]
-description = "Format code with Prettier"
+description = "Format code with Oxfmt"
 alias = "f"
-run = "prettier --write \"**/*.{ts,tsx,js,mjs,css,json,yml,yaml,md}\" --config {{vars.prettier_config}} --ignore-path {{vars.prettier_ignore}} --cache"
+run = "oxfmt"
 
 [tasks."format:files"]
 description = "Format specific files (for the pre-commit hook)"
 hide = true
-run = "prettier --config {{vars.prettier_config}} --ignore-path {{vars.prettier_ignore}} --ignore-unknown --write"
+run = "oxfmt --no-error-on-unmatched-pattern"
 
 [tasks."format:check"]
-description = "Check formatting with Prettier"
+description = "Check formatting with Oxfmt"
 alias = "fc"
-run = "prettier --check \"**/*.{ts,tsx,js,mjs,css,json,yml,yaml,md}\" --config {{vars.prettier_config}} --ignore-path {{vars.prettier_ignore}} --cache"
+run = "oxfmt --check"
 
 [tasks.lint]
-description = "Fix code with ESLint"
+description = "Fix code with Oxlint"
 alias = "l"
-run = "eslint . --config {{vars.eslint_config}} --max-warnings 0 --fix --cache"
+run = "oxlint --max-warnings 0 --fix"
 
 [tasks."lint:files"]
 description = "Lint specific files (for the pre-commit hook)"
 hide = true
-run = "eslint --config {{vars.eslint_config}} --max-warnings 0 --no-warn-ignored --fix"
+run = "oxlint --max-warnings 0 --no-error-on-unmatched-pattern --fix"
 
 [tasks."lint:check"]
-description = "Check code with ESLint"
+description = "Check code with Oxlint"
 alias = "lc"
-run = "eslint . --config {{vars.eslint_config}} --max-warnings 0 --cache"
+run = "oxlint --max-warnings 0"
 
 [tasks.stylelint]
 description = "Fix CSS with Stylelint"

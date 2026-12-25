@@ -47,7 +47,6 @@ next-env.d.ts
 
 # tools
 .netlify
-.eslintcache
 .cache
 .claude/worktrees/
 # verify-calculate-tax skill: instances, worktrees and evidence

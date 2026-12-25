@@ -185,8 +185,9 @@ export interface Breakdown extends Lines {
   takeHome: number;
 }
 
-// In cents. Bigger than the error floating-point sums leave on pay up to $100 million,
-// and smaller than any real gap below half a cent
+// In cents. Bigger than the error floating-point sums leave on pay up to $100 million.
+// An hourly amount from uneven hours, like 65.99 a week, can sit even closer below half
+// a cent, and then it rounds up too
 const FLOAT_ERROR = 1e-5;
 
 /**

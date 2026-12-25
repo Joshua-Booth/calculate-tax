@@ -39,12 +39,8 @@ const config: KnipConfig = {
     entry: ["tests/e2e/**/*.spec.ts"],
   },
 
-  eslint: {
-    config: ["config/eslint.config.ts"],
-  },
-
-  prettier: {
-    config: ["config/.prettierrc"],
+  oxlint: {
+    config: ["oxlint.config.ts"],
   },
 
   stylelint: {

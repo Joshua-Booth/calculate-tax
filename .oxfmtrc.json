@@ -1,0 +1,91 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "arrowParens": "always",
+  "bracketSpacing": true,
+  "embeddedLanguageFormatting": "auto",
+  "htmlWhitespaceSensitivity": "css",
+  "bracketSameLine": false,
+  "jsxSingleQuote": false,
+  "printWidth": 80,
+  "proseWrap": "preserve",
+  "quoteProps": "as-needed",
+  "semi": true,
+  "singleQuote": false,
+  "tabWidth": 2,
+  "trailingComma": "es5",
+  "useTabs": false,
+  "sortPackageJson": false,
+  "sortImports": {
+    "newlinesBetween": false,
+    "customGroups": [
+      {
+        "groupName": "lib-types",
+        "elementNamePattern": ["@/**"],
+        "modifiers": ["type"]
+      },
+      {
+        "groupName": "react",
+        "elementNamePattern": ["react", "react-dom", "react-dom/**"],
+        "modifiers": ["value"]
+      },
+      {
+        "groupName": "scoped-types",
+        "elementNamePattern": ["@*/**"],
+        "modifiers": ["type"]
+      },
+      {
+        "groupName": "next",
+        "elementNamePattern": ["next", "next/**"],
+        "modifiers": ["value"]
+      },
+      {
+        "groupName": "shared",
+        "elementNamePattern": ["@/storybook/**", "@/styles/**"],
+        "modifiers": ["value"]
+      },
+      {
+        "groupName": "lib",
+        "elementNamePattern": ["@/lib/**"],
+        "modifiers": ["value"]
+      },
+      {
+        "groupName": "components",
+        "elementNamePattern": ["@/components/**"],
+        "modifiers": ["value"]
+      }
+    ],
+    "groups": [
+      ["scoped-types", "value-builtin"],
+      {
+        "newlinesBetween": true
+      },
+      "react",
+      "next",
+      {
+        "newlinesBetween": true
+      },
+      "type-external",
+      ["shared", "value-external"],
+      {
+        "newlinesBetween": true
+      },
+      "lib-types",
+      "lib",
+      "components",
+      {
+        "newlinesBetween": true
+      },
+      ["type-parent", "type-sibling", "type-index"],
+      ["value-parent", "value-sibling", "value-index"],
+      "unknown"
+    ]
+  },
+  "ignorePatterns": [
+    "**/*.toml",
+    "pnpm-lock.yaml",
+    ".claude/",
+    ".playwright-mcp/",
+    ".impeccable/hook.*.json",
+    ".impeccable/config.local.json"
+  ]
+}

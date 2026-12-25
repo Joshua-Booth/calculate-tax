@@ -185,13 +185,18 @@ export interface Breakdown extends Lines {
   takeHome: number;
 }
 
+// In cents. Bigger than the error floating-point sums leave on pay up to $100 million.
+// An hourly amount from uneven hours, like 65.99 a week, can sit even closer below half
+// a cent, and then it rounds up too
+const FLOAT_ERROR = 1e-5;
+
 /**
- * Rounds to the nearest cent, nudging up first so values like 1.005 round as expected.
+ * Rounds to the nearest cent, with half a cent going up. Sums can land just under a
+ * half, like 2,741.22 / 12 giving 228.43499999999997, so it nudges them up first.
  * @param n - An amount in dollars
  * @returns The amount rounded to two decimal places
  */
-export const cents = (n: number) =>
-  Math.round((n + Number.EPSILON) * 100) / 100;
+export const cents = (n: number) => Math.round(n * 100 + FLOAT_ERROR) / 100;
 
 // Worked out from the rounded lines, so the rows always add up
 function withTakeHome(lines: Lines): Breakdown {

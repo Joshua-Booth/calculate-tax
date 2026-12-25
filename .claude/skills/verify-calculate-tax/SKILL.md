@@ -210,4 +210,4 @@ The two runs' `tests/` folders have the same file names, so `before/.../03-resul
 - The phone label of the settings button is `Settings`, and tablets and up say `Advanced settings`. Use `/settings/i` or `openSettings(page)`.
 - The option tiles and period radios are visually hidden inputs. Click the label (the helpers do), not the input.
 - Videos are scaled to fit 800×800. For a sharp recording at a set size, add `test.use({ video: { mode: "on", size: { width: 1440, height: 960 } } })` to the journey.
-- `.verify/` sits in `.gitignore`, `config/.prettierignore` and the ESLint ignores, so evidence and one-off journeys never reach a commit or a lint run.
+- `.verify/` sits in `.gitignore`, which Oxlint and Oxfmt also follow, so evidence and one-off journeys never reach a commit or a lint run.

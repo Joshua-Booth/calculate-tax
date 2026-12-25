@@ -1,5 +1,7 @@
 "use client";
 
+import { useRef } from "react";
+
 import { a11y } from "@/styles/shared";
 import { sx } from "@/styles/sx";
 import {
@@ -12,6 +14,8 @@ import {
   strokes,
 } from "@/styles/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
+
+import { useEarlyInput } from "./use-early-input";
 
 const styles = stylex.create({
   control: {
@@ -90,8 +94,15 @@ export function SegmentedControl<T extends string>({
   value: T;
   onChange: (value: T) => void;
 }) {
+  const fieldsetRef = useRef<HTMLFieldSetElement>(null);
+  useEarlyInput(() => {
+    const picked =
+      fieldsetRef.current?.querySelector<HTMLInputElement>("input:checked");
+    const early = options.find((o) => o.value === picked?.value);
+    if (early && early.value !== value) onChange(early.value);
+  });
   return (
-    <fieldset {...stylex.props(styles.control)}>
+    <fieldset ref={fieldsetRef} {...stylex.props(styles.control)}>
       <legend {...stylex.props(styles.legend)}>{legend}</legend>
       <div {...stylex.props(styles.track)}>
         {options.map((o) => (

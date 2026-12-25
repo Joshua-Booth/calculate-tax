@@ -13,7 +13,7 @@ const wholeMoney = new Intl.NumberFormat("en-NZ", {
 const amount = new Intl.NumberFormat("en-NZ", { maximumFractionDigits: 0 });
 const amountWithCents = new Intl.NumberFormat("en-NZ", {
   minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
+  maximumFractionDigits: 20,
 });
 const percent = new Intl.NumberFormat("en-NZ", {
   style: "percent",
@@ -51,7 +51,8 @@ export const formatDeduction = (n: number) =>
 
 /**
  * Tidies a typed amount once someone leaves the field: thousands separators,
- * and two decimal places when there are cents.
+ * and at least two decimal places when there are cents. Extra decimals stay as
+ * typed, because rounding an hourly rate would change the pay.
  * @param n - The amount
  * @returns The amount without a $ sign, like 85,000 or 85,000.50
  */

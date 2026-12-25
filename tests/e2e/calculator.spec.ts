@@ -193,6 +193,20 @@ test.describe("tax codes", () => {
     await expect(page.getByTestId("tax-code")).toHaveText("ME SL");
   });
 
+  test("the credit's note matches the code when the credit rounds to nothing", async ({
+    page,
+  }) => {
+    await setIncome(page, "69950");
+    await setTile(page, "Tax credits", true);
+    await expect(page.getByTestId("tax-code")).toHaveText("ME");
+    await showResults(page);
+    await pickPeriod(page, "Show amounts per", "Hour");
+    await expect(row(page, "tax-credit")).toHaveText("$0.00");
+    await expect(
+      page.locator('[data-row="tax-credit"]').getByText("IETC")
+    ).toBeVisible();
+  });
+
   test("a second job's code follows the pay from both jobs", async ({
     page,
   }) => {
@@ -295,6 +309,19 @@ test.describe("tax codes", () => {
 });
 
 test.describe("pay periods and settings", () => {
+  test("leaving the income field keeps the decimals and the pay", async ({
+    page,
+  }) => {
+    await pickPeriod(page, "Income is per", "Hour");
+    const income = page.getByRole("textbox", { name: "Income" });
+    await income.fill("28.655");
+    await income.blur();
+    await expect(income).toHaveValue("28.655");
+    await showResults(page);
+    await pickPeriod(page, "Show amounts per", "Year");
+    await expect(row(page, "gross")).toHaveText("$59,602.40");
+  });
+
   test("hourly pay uses the hours a week from settings", async ({ page }) => {
     await pickPeriod(page, "Income is per", "Hour");
     await setIncome(page, "40");

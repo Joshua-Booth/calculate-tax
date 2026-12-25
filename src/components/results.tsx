@@ -23,6 +23,7 @@ import {
 } from "@/lib/format";
 import {
   accLevyCapped,
+  independentEarnerTaxCredit,
   secondaryRate,
   secondJobCode,
   yearEndRefund,
@@ -173,11 +174,12 @@ interface Line {
 }
 
 // Why the tax credit is or isn't paid
-function taxCreditNote(b: Breakdown, inputs: Inputs) {
+function taxCreditNote(inputs: Inputs, annualGross: number) {
   if (inputs.secondary) return "Not for a second job";
-  if (b.taxCredit > 0) return "IETC";
+  if (independentEarnerTaxCredit(annualGross, inputs.taxYear) > 0)
+    return "IETC";
   const { from, to } = inputs.taxYear.ietc;
-  return `Only from ${formatWholeMoney(from)} to ${formatWholeMoney(to)}`;
+  return `Only from ${formatWholeMoney(from)} to under ${formatWholeMoney(to)}`;
 }
 
 function lines(b: Breakdown, inputs: Inputs, annualGross: number): Line[] {
@@ -230,7 +232,7 @@ function lines(b: Breakdown, inputs: Inputs, annualGross: number): Line[] {
     out.push({
       key: "tax-credit",
       label: "Tax credit",
-      note: taxCreditNote(b, inputs),
+      note: taxCreditNote(inputs, annualGross),
       value: b.taxCredit > 0 ? `+${formatMoney(b.taxCredit)}` : formatMoney(0),
     });
   }
@@ -302,8 +304,9 @@ function YearEnd({
             About right at the end of the tax year
           </p>
           <p>
-            {refund > 0 ? "Nearly all" : "All"} of this job’s pay is in the{" "}
-            {rate} band, which {code} takes.
+            {refund > 0
+              ? "Some of this job’s pay is in a lower band, but the difference is under $1."
+              : `All of this job’s pay is in the ${rate} band, which ${code} takes.`}
           </p>
         </>
       ) : (
